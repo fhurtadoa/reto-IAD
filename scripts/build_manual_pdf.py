@@ -337,7 +337,7 @@ def build_pdf(output_path: str):
     toc_rows = [
         [Paragraph("<b>Contenido del Manual</b>", th_style), Paragraph("<b>Qué aprenderás</b>", th_style)],
         [Paragraph("<b>1. Mapa de la Interfaz</b>", td_bold), Paragraph("Ubicación numerada de cada panel, pestaña y botón de la pantalla principal.", td_style)],
-        [Paragraph("<b>2. Construir o Cargar un Modelo</b>", td_bold), Paragraph("Cómo abrir ejemplos, formular en Modo Tabla o Modo Algebraico, e importar/guardar archivos.", td_style)],
+        [Paragraph("<b>2. Construir o Cargar un Modelo</b>", td_bold), Paragraph("Cómo abrir ejemplos, formular en Modo Tabla o Modo Algebraico e importar la plantilla oficial (.xlsx).", td_style)],
         [Paragraph("<b>3. Pesos e Interpretación</b>", td_bold), Paragraph("Ajuste de preferencias (Σw = 1), gráficas 2D/3D/Radar/Sensibilidad y pestaña Ver método.", td_style)],
         [Paragraph("<b>4. Copiar y Exportar</b>", td_bold), Paragraph("Salida lista para informes (Copiar), libro Excel re-importable y reporte PDF.", td_style)],
         [Paragraph("<b>5. Problemas Frecuentes</b>", td_bold), Paragraph("Soluciones rápidas ante modelos infactibles, no acotados o errores de formato al cargar.", td_style)],
@@ -411,7 +411,7 @@ def build_pdf(output_path: str):
     story.append(PageBreak())
     story.append(Paragraph("2.3 Opción C — Formular en Modo Algebraico y barra de archivos", h2_style))
     story.append(Paragraph(
-        "En la parte superior de <b>Formular</b> están los botones de archivo (<b>Obtener plantilla (.xlsx)</b>, <b>Cargar ejercicio</b>, <b>Nuevo modelo</b> y <b>Guardar (.json)</b>) y el selector <b>Modo Algebraico</b> para escribir el modelo directamente en texto:",
+        "En la parte superior de <b>Formular</b> están los botones de archivo (<b>Obtener plantilla (.xlsx)</b>, <b>Cargar ejercicio</b> y <b>Nuevo modelo</b>) y el selector <b>Modo Algebraico</b> para escribir el modelo directamente en texto:",
         body_style,
     ))
     story.append(Paragraph(
@@ -423,13 +423,13 @@ def build_pdf(output_path: str):
     cap_alg = os.path.join(CAP_DIR, "opticompromise-algebraico.jpg")
     if os.path.exists(cap_alg):
         story.append(_scaled_image(cap_alg, max_width=500, max_height=310))
-        story.append(Paragraph("Figura 3: Barra de archivos (.xlsx, Cargar, Nuevo, Guardar), editor en Modo Algebraico, Aplicar Ecuaciones y Vista Previa Matemática.", cap_style))
+        story.append(Paragraph("Figura 3: Barra de archivos (.xlsx, Cargar, Nuevo), editor en Modo Algebraico, Aplicar Ecuaciones y Vista Previa Matemática.", cap_style))
 
-    story.append(Paragraph("2.4 Opción D — Importar y guardar archivos (.xlsx, .csv, .json)", h2_style))
+    story.append(Paragraph("2.4 Opción D — Plantilla oficial de Excel (.xlsx)", h2_style))
     story.append(Paragraph(
         "• <b>Obtener plantilla (.xlsx):</b> descarga la plantilla oficial en Excel (incluye la hoja <i>Modelo</i> para llenar, <i>Guia_Docente</i> con instrucciones detalladas y <i>Ejemplo_Papel</i>).<br/>"
-        "• <b>Cargar ejercicio:</b> lee libros <b>.xlsx</b> (hoja <i>Modelo</i>), archivos <b>.csv</b> (con coma <font face='DejaVuMono'>,</font> o punto y coma <font face='DejaVuMono'>;</font>) y <b>.json</b>.<br/>"
-        "• <b>Guardar (.json):</b> descarga la formulación actual en cualquier momento para respaldarla o compartirla.",
+        "• <b>Cargar ejercicio:</b> importa libros oficiales <b>.xlsx</b> (hoja <i>Modelo</i>) completos y con fórmulas evaluadas.<br/>"
+        "• <b>Respaldar o compartir:</b> tras resolver en <b>Explorar resultados</b>, puedes descargar el reporte <b>Excel (.xlsx)</b>, el cual incluye nuevamente la hoja <i>Modelo</i> lista para volver a cargarse desde <b>Formular</b>.",
         bullet_style,
     ))
     story.append(PageBreak())
@@ -563,7 +563,7 @@ def build_pdf(output_path: str):
     story.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#E11D48"), spaceAfter=6))
     err_rows = [
         [Paragraph("<b>Mensaje / Situación</b>", th_style), Paragraph("<b>Causa probable y cómo solucionarlo</b>", th_style)],
-        [Paragraph("<b>Ventana de formato inválido al cargar archivo</b>", td_bold), Paragraph("El archivo <b>.xlsx</b>, <b>.csv</b> o <b>.json</b> tiene un error de estructura (falta hoja <i>Modelo</i>, fórmulas sin valor calculado, pesos que no suman 1, variables repetidas o <i>Mín &gt; Máx</i>). Tu modelo actual se conserva intacto.", td_style)],
+        [Paragraph("<b>Ventana de formato inválido al cargar archivo</b>", td_bold), Paragraph("El archivo <b>.xlsx</b> tiene un error de formato (extensión distinta a .xlsx, falta hoja <i>Modelo</i>, fórmulas sin valor calculado, pesos que no suman 1, variables repetidas o <i>Mín &gt; Máx</i>). Tu modelo actual se conserva intacto.", td_style)],
         [Paragraph("<b>Modelo infactible</b>", td_bold), Paragraph("No existe ningún punto que cumpla todas las restricciones y cotas a la vez. Revisa en <b>Formular</b> si hay sentidos invertidos (<font face='DejaVuMono'>≤</font> vs <font face='DejaVuMono'>≥</font>) o cotas incompatibles.", td_style)],
         [Paragraph("<b>Modelo no acotado</b>", td_bold), Paragraph("Al menos un objetivo puede mejorar indefinidamente. Agrega restricciones o fija una cota superior <b>Máx</b> a las variables.", td_style)],
         [Paragraph("<b>Borrador sin aplicar</b>", td_bold), Paragraph("Editaste ecuaciones en <b>Modo Algebraico</b> sin confirmar. Pulsa <b>Aplicar Ecuaciones y Resolver</b> (o <b>Descartar borrador</b>).", td_style)],

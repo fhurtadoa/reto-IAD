@@ -163,39 +163,27 @@ test("parseAlgebraicModel admite fracciones lineales, símbolos ·/×, s.a. en l
   assert.equal(parseAlgebraicModel("Max Z1 = 1/0*x\nMin Z2 = y", model).ok, false);
 });
 
-test("importModelFromFile soporta JSON del catálogo y CSV con igualdad sin perder ==", async () => {
-  const jsonPayload = JSON.stringify({
-    name: "Caso JSON",
-    variables: [
-      { name: "x1", var_type: "binary", lower_bound: null, upper_bound: null },
-      { name: "x2", var_type: "continuous", lower_bound: 0, upper_bound: 10 },
-    ],
-    objectives: [
-      { name: "Z1", sense: "maximize", coefficients: [5, 2] },
-      { name: "Z2", sense: "minimize", coefficients: [1, 3] },
-    ],
-    constraints: [{ name: "C1", coefficients: [1, 1], sense: "==", rhs: 4 }],
-    weights: [0.6, 0.4],
-  });
-  const jsonFile = new File([jsonPayload], "caso.json", { type: "application/json" });
-  const fromJson = await importModelFromFile(jsonFile);
-  assert.equal(fromJson.model.variables[0].lower_bound, 0);
-  assert.equal(fromJson.model.variables[0].upper_bound, 1);
-  assert.equal(fromJson.model.constraints[0].sense, "==");
-  assert.deepEqual(fromJson.weights, [0.6, 0.4]);
+test("importModelFromFile rechaza JSON y CSV y conserva == al importar Excel (.xlsx)", async () => {
+  const xlsx = require("xlsx");
+  const jsonFile = new File(["{}"], "caso.json", { type: "application/json" });
+  await assert.rejects(() => importModelFromFile(jsonFile), /formato oficial de Excel \(\.xlsx\)/);
 
-  const csvPayload = [
-    "Seccion,Nombre,Tipo_o_Sentido,Min_o_RHS,Max_o_Peso,x1,x2",
-    "Variable,x1,continuous,0,10,,",
-    "Variable,x2,continuous,0,10,,",
-    "Objetivo,Z1,maximize,,0.5,1,2",
-    "Objetivo,Z2,minimize,,0.5,3,1",
-    "Restriccion,Igualdad,==,5,,1,1",
-  ].join("\n");
-  const csvFile = new File([csvPayload], "caso.csv", { type: "text/csv" });
-  const fromCsv = await importModelFromFile(csvFile);
-  assert.equal(fromCsv.model.constraints[0].sense, "==");
-  assert.equal(fromCsv.model.constraints[0].rhs, 5);
+  const csvFile = new File(["Seccion,Nombre\n"], "caso.csv", { type: "text/csv" });
+  await assert.rejects(() => importModelFromFile(csvFile), /formato oficial de Excel \(\.xlsx\)/);
+
+  const wb = xlsx.utils.book_new();
+  xlsx.utils.book_append_sheet(wb, xlsx.utils.aoa_to_sheet([
+    ["Seccion", "Nombre", "Tipo_o_Sentido", "Min_o_RHS", "Max_o_Peso", "x1", "x2"],
+    ["Variable", "x1", "continuous", 0, 10],
+    ["Variable", "x2", "continuous", 0, 10],
+    ["Objetivo", "Z1", "maximize", "", 0.5, 1, 2],
+    ["Objetivo", "Z2", "minimize", "", 0.5, 3, 1],
+    ["Restriccion", "Igualdad", "==", 5, "", 1, 1],
+  ]), "Modelo");
+  const xlsxFile = new File([xlsx.write(wb, { type: "buffer", bookType: "xlsx" })], "caso.xlsx");
+  const fromXlsx = await importModelFromFile(xlsxFile);
+  assert.equal(fromXlsx.model.constraints[0].sense, "==");
+  assert.equal(fromXlsx.model.constraints[0].rhs, 5);
 });
 
 test("modelToLatex omite s.a. sin restricciones y no trunca dominios con \\dots", () => {

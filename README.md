@@ -36,7 +36,7 @@
 ---
 
 ## Métodos Implementados
-- **Formulación dual:** editor en **Modo Tabla** y **Modo Algebraico** con vista previa en notación matemática (LaTeX/KaTeX), importación `.xlsx` / `.csv` (`,` y `;`) / `.json` y exportación a **Excel (.xlsx)** re-importable, **PDF (.pdf)** y **Copiar para informe** (HTML/Markdown).
+- **Formulación dual:** editor en **Modo Tabla** y **Modo Algebraico** con vista previa en notación matemática (LaTeX/KaTeX), carga mediante plantilla oficial de **Excel (.xlsx)** y exportación de resultados con **Copiar para informe** (HTML/Markdown), **Excel (.xlsx)** re-importable y **PDF**.
 - **Variables y restricciones:** continuas ($\mathbb{R}$), enteras ($\mathbb{Z}$) y binarias ($\{0, 1\}$), con restricciones lineales ($\le$, $\ge$, $=$) y estado explícito del solver (`optimal`, `partial`, `infeasible`, `unbounded`).
 - **Matriz de pagos, Ideal y Nadir aproximado:** resolución individual de cada criterio $Z_k(x)$ con desempate lexicográfico escalado; construcción de $Z^*$ (Ideal) y $Z_{\text{peor}}$ (Nadir aproximado) para normalización por rango $R_i = |Z^*_i - Z_{\text{peor}, i}|$.
 - **Métricas de compromiso:**

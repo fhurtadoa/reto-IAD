@@ -1032,69 +1032,6 @@ function parseBoundCell(raw: unknown, fallback: number | null, field: string): n
   return tabularNumber(value, field);
 }
 
-function detectCsvDelimiter(clean: string): string {
-  const firstLine = clean.split(/\r?\n/).find((line) => line.trim().length > 0) ?? "";
-  let commas = 0;
-  let semicolons = 0;
-  let inQuotes = false;
-  for (let i = 0; i < firstLine.length; i++) {
-    const ch = firstLine[i];
-    if (ch === '"') {
-      if (inQuotes && firstLine[i + 1] === '"') i++;
-      else inQuotes = !inQuotes;
-    } else if (!inQuotes) {
-      if (ch === ",") commas++;
-      else if (ch === ";") semicolons++;
-    }
-  }
-  return semicolons > commas ? ";" : ",";
-}
-
-function parseCsvRows(text: string): Array<Array<string>> {
-  const rows: Array<Array<string>> = [];
-  let row: string[] = [];
-  let field = "";
-  let inQuotes = false;
-  const clean = text.replace(/^\uFEFF/, "");
-  const delimiter = detectCsvDelimiter(clean);
-
-  for (let i = 0; i < clean.length; i++) {
-    const ch = clean[i];
-    if (inQuotes) {
-      if (ch === '"') {
-        if (clean[i + 1] === '"') {
-          field += '"';
-          i++;
-        } else {
-          inQuotes = false;
-        }
-      } else {
-        field += ch;
-      }
-      continue;
-    }
-    if (ch === '"') {
-      inQuotes = true;
-    } else if (ch === delimiter) {
-      row.push(field);
-      field = "";
-    } else if (ch === "\r" || ch === "\n") {
-      if (ch === "\r" && clean[i + 1] === "\n") i++;
-      row.push(field);
-      rows.push(row);
-      row = [];
-      field = "";
-    } else {
-      field += ch;
-    }
-  }
-  if (field.length > 0 || row.length > 0) {
-    row.push(field);
-    rows.push(row);
-  }
-  return rows;
-}
-
 function parseTabularMatrix(
   matrixRows: Array<Array<string | number | boolean | null>>,
   fileName: string,
@@ -1117,7 +1054,7 @@ function parseTabularMatrix(
     return rec;
   });
 
-  let importedName = fileName.replace(/\.(xlsx|csv|json)$/i, "");
+  let importedName = fileName.replace(/\.xlsx$/i, "");
   let importedSeed: number | undefined;
   let importedReference: string | undefined;
   let importedDescription = `Modelo importado desde ${fileName}.`;
@@ -1259,136 +1196,11 @@ function parseTabularMatrix(
   };
 }
 
-function parseJsonModel(rawText: string, fileName: string): { model: ModelDefinition; weights: number[] } {
-  let raw: unknown;
-  try {
-    raw = JSON.parse(rawText.replace(/^\uFEFF/, ""));
-  } catch {
-    throw new Error("El archivo JSON no tiene un formato válido.");
-  }
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-    throw new Error("El archivo JSON debe contener un objeto con el modelo.");
-  }
-  const obj = raw as Record<string, unknown>;
-  if (!Array.isArray(obj.variables) || obj.variables.length < 1 || !Array.isArray(obj.objectives) || obj.objectives.length < 2) {
-    throw new Error("El modelo JSON debe incluir al menos 1 variable y 2 objetivos.");
-  }
-  const seenVarNames = new Set<string>();
-  const variables: ModelDefinition["variables"] = obj.variables.map((item, idx) => {
-    if (!item || typeof item !== "object") throw new Error(`Variable #${idx + 1} inválida en el JSON.`);
-    const v = item as Record<string, unknown>;
-    const name = String(v.name ?? "").trim();
-    if (!name) throw new Error(`Escribe el nombre de la variable #${idx + 1}.`);
-    if (seenVarNames.has(name)) {
-      throw new Error(`El nombre de variable «${name}» está repetido en el JSON.`);
-    }
-    seenVarNames.add(name);
-    const vtRaw = v.var_type === undefined || v.var_type === null || v.var_type === ""
-      ? "continuous"
-      : String(v.var_type).trim().toLowerCase();
-    if (!["continuous", "continua", "integer", "entera", "binary", "binaria"].includes(vtRaw)) {
-      throw new Error(`Tipo de variable desconocido en «${name}». Usa continuous, integer o binary.`);
-    }
-    const var_type = (
-      vtRaw.startsWith("int") || vtRaw.startsWith("ent")
-        ? "integer"
-        : vtRaw.startsWith("bin")
-        ? "binary"
-        : "continuous"
-    ) as ModelDefinition["variables"][number]["var_type"];
-    const rawLb = v.lower_bound === undefined ? 0 : v.lower_bound;
-    const rawUb = v.upper_bound === undefined ? null : v.upper_bound;
-    const lb = var_type === "binary" ? 0 : rawLb === null ? null : tabularNumber(rawLb, `cota inferior de «${name}»`);
-    const ub = var_type === "binary" ? 1 : rawUb === null ? null : tabularNumber(rawUb, `cota superior de «${name}»`);
-    if (lb !== null && ub !== null && lb > ub) {
-      throw new Error(`La cota mínima de «${name}» (${lb}) supera a la máxima (${ub}).`);
-    }
-    return { name, var_type, lower_bound: lb, upper_bound: ub };
-  });
-
-  const nVars = variables.length;
-  const objectives: ModelDefinition["objectives"] = obj.objectives.map((item, idx) => {
-    if (!item || typeof item !== "object") throw new Error(`Objetivo #${idx + 1} inválido en el JSON.`);
-    const o = item as Record<string, unknown>;
-    const name = String(o.name ?? `Objetivo ${idx + 1}`).trim();
-    if (!name) throw new Error(`Escribe el nombre del objetivo #${idx + 1}.`);
-    const sRaw = o.sense === undefined || o.sense === null || o.sense === ""
-      ? "maximize"
-      : String(o.sense).trim().toLowerCase();
-    if (!["minimize", "minimizar", "min", "maximize", "maximizar", "max"].includes(sRaw)) {
-      throw new Error(`Indica minimize o maximize en el objetivo «${name}».`);
-    }
-    const sense = sRaw.startsWith("min") ? "minimize" : "maximize";
-    const coeffsRaw = Array.isArray(o.coefficients) ? o.coefficients : [];
-    const coefficients = Array.from({ length: nVars }, (_, j) => tabularNumber(coeffsRaw[j] ?? 0, `«${name}», variable #${j + 1}`, 0));
-    return { name, sense, coefficients };
-  });
-
-  const constraintsRaw = Array.isArray(obj.constraints) ? obj.constraints : [];
-  const constraints: ModelDefinition["constraints"] = constraintsRaw.map((item, idx) => {
-    if (!item || typeof item !== "object") throw new Error(`Restricción #${idx + 1} inválida en el JSON.`);
-    const c = item as Record<string, unknown>;
-    const name = String(c.name ?? `Restricción ${idx + 1}`).trim() || `Restricción ${idx + 1}`;
-    const sRaw = c.sense === undefined || c.sense === null || c.sense === ""
-      ? "<="
-      : String(c.sense).trim();
-    if (!["<=", "≤", ">=", "≥", "==", "="].includes(sRaw)) {
-      throw new Error(`Usa <=, >= o = en la restricción «${name}».`);
-    }
-    const sense = sRaw === ">=" || sRaw === "≥" ? ">=" : sRaw === "==" || sRaw === "=" ? "==" : "<=";
-    const rhs = tabularNumber(c.rhs, `lado derecho de «${name}»`);
-    const coeffsRaw = Array.isArray(c.coefficients) ? c.coefficients : [];
-    const coefficients = Array.from({ length: nVars }, (_, j) => tabularNumber(coeffsRaw[j] ?? 0, `«${name}», variable #${j + 1}`, 0));
-    return { name, sense, rhs, coefficients };
-  });
-
-  let normWeights: number[];
-  if (obj.weights !== undefined && obj.weights !== null) {
-    if (!Array.isArray(obj.weights) || obj.weights.length !== objectives.length) {
-      throw new Error(`Los pesos en el JSON deben incluir exactamente ${objectives.length} valores (uno por objetivo).`);
-    }
-    normWeights = obj.weights.map((w, i) => tabularNumber(w, `peso de «${objectives[i].name}»`));
-    if (normWeights.some(w => w < 0 || w > 1) || Math.abs(normWeights.reduce((a, b) => a + b, 0) - 1) > 0.001 + 1e-12) {
-      throw new Error("Los pesos deben estar entre 0 y 1 y sumar 1.");
-    }
-  } else {
-    normWeights = Array<number>(objectives.length).fill(1 / objectives.length);
-  }
-
-  let paretoSeed: number | undefined;
-  if (obj.pareto_seed !== undefined && obj.pareto_seed !== null) {
-    if (typeof obj.pareto_seed !== "number" || !Number.isInteger(obj.pareto_seed) || obj.pareto_seed < 0 || obj.pareto_seed > 4294967295) {
-      throw new Error("La semilla de Pareto debe ser un entero entre 0 y 4294967295.");
-    }
-    paretoSeed = obj.pareto_seed;
-  }
-
-  return {
-    model: {
-      name: String(obj.name ?? fileName.replace(/\.json$/i, "")).trim() || "Modelo importado",
-      description: typeof obj.description === "string" ? obj.description : "",
-      reference: typeof obj.reference === "string" ? obj.reference : undefined,
-      variables,
-      objectives,
-      constraints,
-      weights: normWeights,
-      pareto_seed: paretoSeed,
-    },
-    weights: normWeights,
-  };
-}
-
-/** Lee un modelo desde Excel (.xlsx), JSON (.json) o CSV (.csv). */
+/** Lee un modelo desde el libro oficial de Excel (.xlsx). */
 export async function importModelFromFile(file: File): Promise<{ model: ModelDefinition; weights: number[] }> {
   const lower = file.name.toLowerCase();
-  if (lower.endsWith(".json")) {
-    return parseJsonModel(await file.text(), file.name);
-  }
-  if (lower.endsWith(".csv")) {
-    return parseTabularMatrix(parseCsvRows(await file.text()), file.name);
-  }
   if (!lower.endsWith(".xlsx")) {
-    throw new Error("Selecciona un archivo .xlsx, .json o .csv con el modelo.");
+    throw new Error("Solo se admite el formato oficial de Excel (.xlsx).");
   }
   const buf = await file.arrayBuffer();
   const bytes = new Uint8Array(buf);

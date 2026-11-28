@@ -7,7 +7,6 @@ import {
   Plus,
   Trash2,
   Upload,
-  Download,
   FilePlus2,
   Play,
   AlertCircle,
@@ -189,7 +188,6 @@ interface ControlPanelLeftProps {
   onEqualizeWeights: () => void;
   onWeightChange: (index: number, value: number) => void;
   onImportExercise: (file: File) => void;
-  onExportModelJson: () => void;
   onNewBlankModel: () => void;
   validationError: string | null;
   solverStatus: SolverStatus;
@@ -214,7 +212,6 @@ export default function ControlPanelLeft({
   onEqualizeWeights,
   onWeightChange,
   onImportExercise,
-  onExportModelJson,
   onNewBlankModel,
   validationError,
   solverStatus,
@@ -411,8 +408,8 @@ export default function ControlPanelLeft({
         <input
           ref={fileInputRef}
           type="file"
-          aria-label="Archivo del ejercicio (.xlsx, .json o .csv)"
-          accept=".xlsx,.json,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/json,text/csv"
+          aria-label="Archivo oficial de Excel (.xlsx)"
+          accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           disabled={algebraicDirty}
           className="hidden"
           onChange={(event) => {
@@ -431,12 +428,7 @@ export default function ControlPanelLeft({
           onClick={onNewBlankModel}>
           <FilePlus2 size={15} aria-hidden="true" /> Nuevo modelo
         </button>
-        <button type="button" className="workspace-button" disabled={algebraicDirty || isLoadingExercise}
-          title={algebraicDirty ? "Aplica o descarta el borrador primero" : "Guardar la formulación actual como archivo .json"}
-          onClick={onExportModelJson}>
-          <Download size={15} aria-hidden="true" /> Guardar (.json)
-        </button>
-        <p>Admite libros Excel (.xlsx), .csv (coma o punto y coma) y .json; también puedes guardar tu modelo en .json.</p>
+        <p>Admite únicamente el formato oficial de Excel (.xlsx, hoja Modelo).</p>
       </section>
       {weightError && <p role="alert" className="workspace-feedback text-rose-800 dark:text-rose-300">{weightError}</p>}
       {/* Encabezado del Modelo */}

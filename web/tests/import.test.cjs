@@ -95,7 +95,7 @@ test("plantilla-ejercicio-iad.xlsx rechaza hoja en blanco y su hoja Ejemplo_Pape
   assert.equal(parsed.model.constraints.length, 7);
 });
 
-test("importador Excel y CSV soporta comas decimales, operadores Unicode, columnas reservadas y pesos vacios", async () => {
+test("importador Excel soporta comas decimales, operadores Unicode, columnas reservadas y pesos vacios", async () => {
   const ws = xlsx.utils.aoa_to_sheet([
     ["Banner", "Test"],
     ["Seccion", "Nombre", "Tipo_o_Sentido", "Min_o_RHS", "Max_o_Peso", "Coef: Seccion", "Coef: Max", "x_int"],
@@ -130,76 +130,52 @@ test("importador Excel y CSV soporta comas decimales, operadores Unicode, column
     [">=", 2, [0, 1, 1]],
   ]);
   assert.deepEqual(fromXlsx.weights, [0.5, 0.5]);
-
-  const csvText = [
-    "\uFEFFSeccion,Nombre,Tipo_o_Sentido,Min_o_RHS,Max_o_Peso,x1,x2",
-    'Meta,"Modelo CSV, prueba",Desc,15,Ref',
-    "Variable,x1,continua,0,100",
-    "Variable,x2,integer,1,20",
-    "Objetivo,Z1,maximize,,0.4,10,20",
-    "Objetivo,Z2,minimize,,0.6,2,1",
-    'Restriccion,"Capacidad, planta",<=,50,,1,2',
-  ].join("\r\n");
-  const fromCsv = await importModelFromFile(fileFromBuffer(Buffer.from(csvText, "utf8"), "modelo.csv"));
-  assert.equal(fromCsv.model.name, "Modelo CSV, prueba");
-  assert.equal(fromCsv.model.pareto_seed, 15);
-  assert.deepEqual(fromCsv.weights, [0.4, 0.6]);
-  assert.equal(fromCsv.model.constraints[0].name, "Capacidad, planta");
 });
 
-test("importador rechaza pesos inconsistentes, columnas ambiguas o archivos corruptos", async () => {
+test("importador rechaza formatos distintos a .xlsx, pesos inconsistentes, columnas ambiguas o archivos corruptos", async () => {
+  const buildXlsx = (rows) => {
+    const wb = xlsx.utils.book_new();
+    xlsx.utils.book_append_sheet(wb, xlsx.utils.aoa_to_sheet(rows), "Modelo");
+    return xlsx.write(wb, { type: "buffer", bookType: "xlsx" });
+  };
+
   await assert.rejects(
     () => importModelFromFile(fileFromBuffer(Buffer.from("not a zip"), "roto.xlsx")),
     /no es un libro Excel/
   );
-  await assert.rejects(
-    () => importModelFromFile(fileFromBuffer(Buffer.from("texto"), "modelo.txt")),
-    /\.xlsx, \.json o \.csv/
-  );
+  for (const [ext, content] of [
+    ["modelo.txt", "texto"],
+    ["modelo.json", "{}"],
+    ["modelo.csv", "Seccion,Nombre"],
+  ]) {
+    await assert.rejects(
+      () => importModelFromFile(fileFromBuffer(Buffer.from(content), ext)),
+      /formato oficial de Excel \(\.xlsx\)/
+    );
+  }
 
-  const mixedWeightsCsv = [
-    "Seccion,Nombre,Tipo_o_Sentido,Min_o_RHS,Max_o_Peso,x1",
-    "Variable,x1,continuous,0,10",
-    "Objetivo,Z1,maximize,,0.5,1",
-    "Objetivo,Z2,minimize,,,2",
-  ].join("\n");
   await assert.rejects(
-    () => importModelFromFile(fileFromBuffer(Buffer.from(mixedWeightsCsv), "pesos.csv")),
+    () => importModelFromFile(fileFromBuffer(buildXlsx([
+      ["Seccion", "Nombre", "Tipo_o_Sentido", "Min_o_RHS", "Max_o_Peso", "x1"],
+      ["Variable", "x1", "continuous", 0, 10],
+      ["Objetivo", "Z1", "maximize", "", 0.5, 1],
+      ["Objetivo", "Z2", "minimize", "", "", 2],
+    ]), "pesos.xlsx")),
     /Completa todos los pesos/
   );
 
-  const reservedAmbiguousCsv = [
-    "Seccion,Nombre,Tipo_o_Sentido,Min_o_RHS,Max_o_Peso",
-    "Variable,Max,continuous,0,10",
-    "Objetivo,Z1,maximize,,0.5",
-    "Objetivo,Z2,minimize,,0.5",
-  ].join("\n");
   await assert.rejects(
-    () => importModelFromFile(fileFromBuffer(Buffer.from(reservedAmbiguousCsv), "reservada.csv")),
+    () => importModelFromFile(fileFromBuffer(buildXlsx([
+      ["Seccion", "Nombre", "Tipo_o_Sentido", "Min_o_RHS", "Max_o_Peso"],
+      ["Variable", "Max", "continuous", 0, 10],
+      ["Objetivo", "Z1", "maximize", "", 0.5],
+      ["Objetivo", "Z2", "minimize", "", 0.5],
+    ]), "reservada.xlsx")),
     /columna de coeficientes inequívoca/
   );
 });
 
-test("CSV con punto y coma (;), fórmulas sin caché en Excel y validación estricta de JSON", async () => {
-  const semicolonCsv = [
-    "Seccion;Nombre;Tipo_o_Sentido;Min_o_RHS;Max_o_Peso;x1;x2",
-    'Meta;"Modelo; Español";Desc;;Ref UNAL',
-    "Variable;x1;continua;0;100",
-    "Variable;x2;entera;1;20",
-    "Objetivo;Z1;max;;0,4;10,5;20",
-    "Objetivo;Z2;min;;0,6;1;2,5",
-    "Restriccion;Balance;=;12,5;;1;1",
-  ].join("\r\n");
-  const fromSemi = await importModelFromFile(fileFromBuffer(Buffer.from(semicolonCsv, "utf8"), "espanol.csv"));
-  assert.equal(fromSemi.model.name, "Modelo; Español");
-  assert.deepEqual(fromSemi.model.objectives.map((o) => [o.sense, o.coefficients]), [
-    ["maximize", [10.5, 20]],
-    ["minimize", [1, 2.5]],
-  ]);
-  assert.equal(fromSemi.model.constraints[0].sense, "==");
-  assert.equal(fromSemi.model.constraints[0].rhs, 12.5);
-  assert.deepEqual(fromSemi.weights, [0.4, 0.6]);
-
+test("Excel con fórmulas sin caché, fórmulas evaluadas y validación estricta de estructura", async () => {
   const wsUncached = xlsx.utils.aoa_to_sheet([
     ["Seccion", "Nombre", "Tipo_o_Sentido", "Min_o_RHS", "Max_o_Peso", "x1", "x2"],
     ["Variable", "x1", "continuous", 0, 10],
@@ -229,46 +205,6 @@ test("CSV con punto y coma (;), fórmulas sin caché en Excel y validación estr
     fileFromBuffer(xlsx.write(wbCached, { type: "buffer", bookType: "xlsx" }), "cached.xlsx")
   );
   assert.equal(parsedCached.model.constraints[0].coefficients[0], 0.5);
-
-  const aliasJson = JSON.stringify({
-    name: "JSON con alias",
-    variables: [{ name: "x1", var_type: "entera", lower_bound: 0, upper_bound: 10 }],
-    objectives: [
-      { name: "Z1", sense: "min", coefficients: [2] },
-      { name: "Z2", sense: "max", coefficients: [3] },
-    ],
-    constraints: [{ name: "C1", sense: "=", coefficients: [1], rhs: 4 }],
-    weights: [0.3, 0.7],
-  });
-  const parsedAlias = await importModelFromFile(fileFromBuffer(Buffer.from(aliasJson, "utf8"), "alias.json"));
-  assert.equal(parsedAlias.model.variables[0].var_type, "integer");
-  assert.equal(parsedAlias.model.objectives[0].sense, "minimize");
-  assert.equal(parsedAlias.model.objectives[1].sense, "maximize");
-  assert.equal(parsedAlias.model.constraints[0].sense, "==");
-  assert.deepEqual(parsedAlias.weights, [0.3, 0.7]);
-
-  await assert.rejects(
-    () => importModelFromFile(fileFromBuffer(Buffer.from(JSON.stringify({
-      variables: [{ name: "x1", var_type: "raro" }],
-      objectives: [{ name: "Z1", sense: "max", coefficients: [1] }, { name: "Z2", sense: "min", coefficients: [1] }],
-    })), "bad_vt.json")),
-    /Tipo de variable desconocido/
-  );
-  await assert.rejects(
-    () => importModelFromFile(fileFromBuffer(Buffer.from(JSON.stringify({
-      variables: [{ name: "x1" }],
-      objectives: [{ name: "Z1", sense: "max", coefficients: [1] }, { name: "Z2", sense: "min", coefficients: [1] }],
-      weights: [0.2, 0.3, 0.5],
-    })), "bad_w.json")),
-    /exactamente 2 valores/
-  );
-  await assert.rejects(
-    () => importModelFromFile(fileFromBuffer(Buffer.from(JSON.stringify({
-      variables: [{ name: "x1" }, { name: "x1" }],
-      objectives: [{ name: "Z1", sense: "max", coefficients: [1, 1] }, { name: "Z2", sense: "min", coefficients: [1, 1] }],
-    })), "dup_var.json")),
-    /repetido en el JSON/
-  );
 
   const wbBadBounds = xlsx.utils.book_new();
   xlsx.utils.book_append_sheet(wbBadBounds, xlsx.utils.aoa_to_sheet([

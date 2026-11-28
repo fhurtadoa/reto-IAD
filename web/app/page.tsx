@@ -427,33 +427,6 @@ export default function OptiCompromiseCockpitPage() {
     scheduleSolve(model, next.state, 80);
   };
 
-  const handleExportModelJson = () => {
-    if (hasAlgebraicDraft) return;
-    const payload: ModelDefinition = {
-      name: model.name,
-      description: model.description || "",
-      reference: model.reference,
-      variables: model.variables,
-      objectives: model.objectives,
-      constraints: model.constraints,
-      weights,
-      pareto_seed: model.pareto_seed,
-    };
-    const slug = (model.name || "modelo")
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "_")
-      .replace(/^_+|_+$/g, "") || "modelo";
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `OptiCompromise_${slug}.json`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
-
   const handleToggleExamples = async () => {
     if (hasAlgebraicDraft || isLoadingExercise) return;
     const nextOpen = !examplesOpen;
@@ -531,7 +504,7 @@ export default function OptiCompromiseCockpitPage() {
       if (revision === navigationRevision.current) navigate("model");
     } catch (err: unknown) {
       if (request !== presetRequestRef.current) return;
-      const message = err instanceof Error ? err.message : "No se pudo abrir el archivo (.xlsx, .json o .csv).";
+      const message = err instanceof Error ? err.message : "No se pudo abrir el archivo de Excel (.xlsx).";
       setLoadError(`Formato inválido en «${file.name}»: ${message}`);
       setImportErrorModal({ fileName: file.name, detail: message });
     } finally {
@@ -617,7 +590,6 @@ export default function OptiCompromiseCockpitPage() {
               onEqualizeWeights={() => applyWeights(equalizeWeights(weightState))}
               onWeightChange={(index, value) => applyWeights(changeWeight(weightState, index, value))}
               onImportExercise={handleImportExercise}
-              onExportModelJson={handleExportModelJson}
               onNewBlankModel={handleNewBlankModel}
               validationError={validationError}
               solverStatus={solverStatus}
@@ -710,7 +682,7 @@ export default function OptiCompromiseCockpitPage() {
                     Formato inválido en el archivo cargado
                   </h2>
                   <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
-                    El error se generó al validar el formato de <strong className="font-medium text-slate-800 dark:text-slate-100">{importErrorModal.fileName}</strong> (.xlsx, .csv o .json).
+                    El error se generó al validar el formato oficial de Excel de <strong className="font-medium text-slate-800 dark:text-slate-100">{importErrorModal.fileName}</strong> (.xlsx).
                   </p>
                 </div>
               </div>
