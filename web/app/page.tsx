@@ -23,9 +23,9 @@ type ExampleSummary = { id: string; label: string; badge: string };
 const WORKSPACE_STORAGE = "opticompromise.workspace";
 
 const workspaces = [
-  ["model", "Formular", ListChecks, "Formular el ejercicio", "Del enunciado al modelo de decisión"],
-  ["method", "Ver método", FlaskConical, "Cómo se calcula el compromiso", "De las referencias a la solución ponderada"],
-  ["results", "Explorar resultados", ChartNoAxesCombined, "Explorar resultados", "Compara soluciones y ajusta los pesos"],
+  ["model", "Formular", ListChecks, "Formular el ejercicio", ""],
+  ["method", "Ver método", FlaskConical, "Cómo se calcula el compromiso", ""],
+  ["results", "Explorar resultados", ChartNoAxesCombined, "Explorar resultados", ""],
 ] as const;
 
 function validateModelClient(m: ModelDefinition, weightsToCheck?: number[]): string | null {

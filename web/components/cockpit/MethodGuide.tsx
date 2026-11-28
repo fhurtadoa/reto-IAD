@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import KatexBlock from "./KatexBlock";
 import SectionHeading from "./SectionHeading";
-import { buildLinfXRayLatex, cleanDeviation, fmtAchievement, fmtNum } from "./mathUtils";
+import { cleanDeviation, fmtAchievement, fmtNum } from "./mathUtils";
 import type { ModelDefinition, SolveResponse } from "./types";
 
 function MethodTable({ label, children }: { label: string; children: ReactNode }) {
@@ -46,12 +46,10 @@ export default function MethodGuide({ model, result }: { model: ModelDefinition;
   const hasMinimax = Boolean(minimax?.objectives?.length);
   const firstMinimaxDeviation = cleanDeviation(minimax?.normalized_distances?.[0]);
   const firstMinimaxAchievement = minimax?.achievement_pct?.[0];
-  const xray = buildLinfXRayLatex(model, payoff, weights, hasMinimax ? minimax : undefined);
 
   return (
     <article className="method-guide" aria-labelledby="workspace-section-title">
       <header className="method-header">
-        <p>Primero se construyen las referencias de cada objetivo. Después se expresa cada brecha en una escala común y se aplica la preferencia del decisor.</p>
         <nav className="method-index" aria-label="En esta explicación">
           {steps.map(([id, title], i) => <a href={`#metodo-${id}`} key={id}><span>{i + 1}</span>{title}</a>)}
         </nav>
@@ -128,20 +126,6 @@ export default function MethodGuide({ model, result }: { model: ModelDefinition;
             <p className="method-distance">Distancia calculada <strong>{solutions[key]?.objectives?.length ? fmtNum(solutions[key].aggregate_distance, 4) : "—"}</strong>
               {solutions[key]?.status === "feasible_suboptimal" && <span> · Factible sin certificado</span>}</p></div>
         ))}</div>
-        <div className="method-equation method-minimax">
-          <div><h4>Cómo se linealiza el minimax</h4>
-          <p>λ acota todas las brechas ponderadas. Minimizar λ equivale a minimizar su máximo. Cada brecha que alcanza λ es activa. Puede haber una sola, por ejemplo cuando las cantidades deben ser enteras. En caso de empate el motor minimiza la suma de brechas manteniendo λ fija.</p></div>
-          <KatexBlock latex={xray.headerLatex} />
-        </div>
-        <details className="method-disclosure">
-          <summary>Ver restricciones minimax con los datos del modelo</summary>
-          <p>Los coeficientes y valores de esta vista se muestran redondeados.</p>
-          {xray.constraintsLatex.map((latex, i) => (
-            <div key={i} className="method-constraint">
-              <h4>Z{i + 1} · {headers[i]}</h4><KatexBlock latex={latex} />
-            </div>
-          ))}
-        </details>
       </section>
     </article>
   );
