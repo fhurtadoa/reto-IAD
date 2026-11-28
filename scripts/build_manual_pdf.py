@@ -1,17 +1,15 @@
 """
-Generador del Manual de Usuario, Fundamentación Teórica, Casos de Uso y Glosario
-para OptiCompromise (Opción 4 - IAD UNAL).
-Usa fuentes TrueType DejaVu con cobertura Unicode matemática completa y genera
-figuras directamente desde el motor real de optimización (api/core/).
+Generador del Manual de Usuario, Casos de Validación y Glosario
+para OptiCompromise.
+Usa fuentes TrueType DejaVu con cobertura Unicode matemática completa,
+capturas reales de la interfaz actual y figuras generadas desde el motor real (api/core/).
 """
 import json
 import os
-import shutil
 import sys
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-import matplotlib.patches as patches
 import numpy as np
 from PIL import Image as PILImage
 
@@ -38,6 +36,7 @@ ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 API_DIR = os.path.join(ROOT_DIR, "api")
 EXAMPLES_DIR = os.path.join(ROOT_DIR, "examples")
 FIG_DIR = os.path.join(ROOT_DIR, "docs", "figuras")
+CAP_DIR = os.path.join(ROOT_DIR, "docs", "capturas")
 os.makedirs(FIG_DIR, exist_ok=True)
 
 if API_DIR not in sys.path:
@@ -56,9 +55,11 @@ TTF_DIR = os.path.join(os.path.dirname(matplotlib.__file__), "mpl-data", "fonts"
 pdfmetrics.registerFont(TTFont("DejaVu", os.path.join(TTF_DIR, "DejaVuSans.ttf")))
 pdfmetrics.registerFont(TTFont("DejaVu-Bold", os.path.join(TTF_DIR, "DejaVuSans-Bold.ttf")))
 pdfmetrics.registerFont(TTFont("DejaVu-Italic", os.path.join(TTF_DIR, "DejaVuSans-Oblique.ttf")))
-pdfmetrics.registerFont(TTFont("DejaVu-BoldItalic", os.path.join(TTF_DIR, "DejaVuSans-BoldOblique.ttf"))
-                      if os.path.exists(os.path.join(TTF_DIR, "DejaVuSans-BoldOblique.ttf"))
-                      else TTFont("DejaVu-BoldItalic", os.path.join(TTF_DIR, "DejaVuSans-Bold.ttf")))
+pdfmetrics.registerFont(
+    TTFont("DejaVu-BoldItalic", os.path.join(TTF_DIR, "DejaVuSans-BoldOblique.ttf"))
+    if os.path.exists(os.path.join(TTF_DIR, "DejaVuSans-BoldOblique.ttf"))
+    else TTFont("DejaVu-BoldItalic", os.path.join(TTF_DIR, "DejaVuSans-Bold.ttf"))
+)
 registerFontFamily("DejaVu", normal="DejaVu", bold="DejaVu-Bold", italic="DejaVu-Italic", boldItalic="DejaVu-BoldItalic")
 
 pdfmetrics.registerFont(TTFont("DejaVuMono", os.path.join(TTF_DIR, "DejaVuSansMono.ttf")))
@@ -67,7 +68,7 @@ registerFontFamily("DejaVuMono", normal="DejaVuMono", bold="DejaVuMono-Bold", it
 
 
 # =============================================================================
-# 2. GENERACIÓN DE FIGURAS DE ALTA RESOLUCIÓN DESDE EL MOTOR REAL
+# 2. GENERACIÓN DE FIGURAS MATEMÁTICAS DESDE EL MOTOR REAL
 # =============================================================================
 def _load_solve(filename: str):
     with open(os.path.join(EXAMPLES_DIR, filename), "r", encoding="utf-8") as f:
@@ -88,95 +89,28 @@ def generate_figures():
         "grid.alpha": 0.8,
     })
 
-    # --- FIGURA 1: Esquema de OptiCompromise (TopBar + Navegación + Panel 35% + Canvas 65% + Pie) ---
-    fig, ax = plt.subplots(figsize=(10.5, 4.9), dpi=180)
-    ax.set_xlim(0, 100); ax.set_ylim(0, 56); ax.axis("off")
-
-    # Marco exterior
-    ax.add_patch(patches.FancyBboxPatch((0.5, 0.5), 99, 55, boxstyle="round,pad=0.3", facecolor="#F3F4F8", edgecolor="#CBD5E1", lw=1.2))
-    # Cabecera superior limpia (TopBar)
-    ax.add_patch(patches.Rectangle((1.2, 49.4), 97.6, 5.2, facecolor="#FFFFFF", edgecolor="#CBD5E1", lw=1))
-    ax.add_patch(patches.Rectangle((2.0, 50.6), 2.8, 2.8, facecolor="#E11D48", edgecolor="none"))
-    ax.text(5.5, 52.0, "OptiCompromise — Programación de Compromiso Multiobjetivo · UNAL", fontsize=8.4, fontweight="bold", color="#0F172A", va="center")
-    ax.text(85.0, 52.0, "[Tema claro/oscuro]", fontsize=6.7, color="#334155", va="center")
-
-    # Barra de navegación de espacio de trabajo
-    ax.add_patch(patches.Rectangle((1.2, 45.2), 97.6, 3.4, facecolor="#F8FAFC", edgecolor="#CBD5E1", lw=0.8))
-    ax.text(2.5, 46.9, "Pestañas:  [Formular]  |  [Ver método]  |  [Explorar resultados]", fontsize=7.1, fontweight="bold", color="#0F172A", va="center")
-    ax.text(65.0, 46.9, "Estado: ● Óptimo / Borrador sin aplicar", fontsize=6.9, color="#059669", fontweight="bold", va="center")
-
-    # Panel Izquierdo (35%)
-    ax.add_patch(patches.Rectangle((1.2, 5.2), 34.0, 39.2, facecolor="#FFFFFF", edgecolor="#CBD5E1", lw=1))
-    ax.add_patch(patches.Rectangle((2.2, 40.7), 32.0, 2.9, facecolor="#F8FAFC", edgecolor="#CBD5E1", lw=0.8))
-    ax.text(3.0, 42.15, "[Plantilla .xlsx] [Cargar] [Nuevo] [Guardar (.json)]", fontsize=5.8, fontweight="bold", color="#334155", va="center")
-
-    ax.add_patch(patches.Rectangle((2.2, 37.3), 15.5, 2.6, facecolor="#E11D48"))
-    ax.text(9.95, 38.6, "Modo Tabla", fontsize=6.7, color="#FFFFFF", fontweight="bold", ha="center", va="center")
-    ax.add_patch(patches.Rectangle((18.2, 37.3), 16.0, 2.6, facecolor="#F1F5F9", edgecolor="#CBD5E1", lw=0.8))
-    ax.text(26.2, 38.6, "Modo Algebraico (Borrador)", fontsize=6.2, color="#334155", fontweight="bold", ha="center", va="center")
-
-    blocks_left = [
-        (31.2, 5.3, "1. Variables (Nombre, Tipo ℝ/ℤ/{0,1}, Mín, Máx)"),
-        (25.3, 5.2, "2. Objetivos (Max/Min + Coeficientes)"),
-        (19.5, 5.1, "3. Restricciones (≤, ≥, = + Lado Derecho)"),
-        (13.8, 5.0, "4. Vista Previa Matemática (LaTeX / KaTeX)"),
-        (6.0, 7.1, "5. Preferencias & Pesos (Σw = 1.00)\n    Fijar peso · Edición numérica · Igualar pesos"),
-    ]
-    for y, h, lbl in blocks_left:
-        ax.add_patch(patches.Rectangle((2.2, y), 32.0, h, facecolor="#F8FAFC", edgecolor="#E2E8F0", lw=0.8))
-        ax.text(3.0, y + h / 2, lbl, fontsize=6.1, color="#1E293B", va="center")
-
-    # Canvas Derecho (65%)
-    ax.add_patch(patches.Rectangle((36.2, 5.2), 62.6, 39.2, facecolor="#FFFFFF", edgecolor="#CBD5E1", lw=1))
-    ax.add_patch(patches.Rectangle((37.2, 40.7), 60.6, 2.9, facecolor="#F8FAFC", edgecolor="#E2E8F0", lw=0.8))
-    ax.text(38.0, 42.15, "[Objetivos 2D] [Sensibilidad 21 pts] [Espacio 3D] [Radar] [Región Factible]", fontsize=6.1, fontweight="bold", color="#0F172A", va="center")
-    ax.text(78.2, 42.15, "[Copiar] [Excel] [PDF]", fontsize=5.8, fontweight="bold", color="#E11D48", va="center")
-
-    ax.add_patch(patches.Rectangle((37.2, 23.6), 60.6, 16.3, facecolor="#F8FAFC", edgecolor="#CBD5E1", lw=0.9))
-    ax.text(67.5, 31.75, "Lienzo Interactivo Plotly (Pareto + Isodistancia + Zona Factible + Sensibilidad 3 paneles)\nIdeal ★ / Nadir ✕ / L₁ / L₂ / L∞ + Explorador de Puntos Pareto (Pesos × Métricas) + Descarga PNG", fontsize=6.8, color="#334155", ha="center", va="center")
-
-    blocks_right = [
-        (18.8, 4.1, "Comparativa de soluciones (Zᵢ, % Logro, Distancia Dₚ)"),
-        (14.1, 4.0, "Decisiones Óptimas por Variable (Vector x* en L₁, L₂, L∞)"),
-        (9.5, 4.0, "Ver método: Matriz de Pagos (q×q), Ideal (Z*), Nadir y Normalización por rango"),
-        (6.0, 2.9, "Modo Rayos X (L∞ · λ*) · Tabla de logros y exportaciones"),
-    ]
-    for y, h, lbl in blocks_right:
-        ax.add_patch(patches.Rectangle((37.2, y), 60.6, h, facecolor="#F8FAFC", edgecolor="#E2E8F0", lw=0.8))
-        ax.text(38.2, y + h / 2, lbl, fontsize=6.5, color="#1E293B", va="center")
-
-    # Pie de página (Footer)
-    ax.add_patch(patches.Rectangle((1.2, 1.3), 97.6, 3.1, facecolor="#FFFFFF", edgecolor="#CBD5E1", lw=0.9))
-    ax.text(2.4, 2.85, "Pie de página:  [Manual de usuario]  ·  [Guía docente]  ·  [Ejemplos (6 casos IAD)]", fontsize=6.4, fontweight="bold", color="#475569", va="center")
-    ax.text(63.2, 2.85, "Fabián Andrés Hurtado Arango · Oscar David Arango Garcia · IAD UNAL", fontsize=5.9, color="#64748B", va="center")
-
-    plt.tight_layout(pad=0.2)
-    fig.savefig(os.path.join(FIG_DIR, "arquitectura.png"), dpi=180)
-    plt.close(fig)
-
-    # --- FIGURA 2: Caso Clase 15 (Espacio de Objetivos + Espacio de Decisiones) ---
+    # --- FIGURA: Caso Clase 15 (Espacio de Objetivos + Espacio de Decisiones) ---
     m_cel, p_cel, s_cel, _, par_cel = _load_solve("01_celdas_fotovoltaicas.json")
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.5, 4.2), dpi=180)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.5, 4.1), dpi=180)
 
-    # Subplot 1: Espacio de Objetivos
     px = [p.objectives[0] / 1000.0 for p in par_cel]
     py = [p.objectives[1] for p in par_cel]
     ax1.plot(px, py, color="#E11D48", lw=2.5, label="Unión de muestras Pareto", marker=".", zorder=3)
     ax1.scatter([p_cel.ideal_point[0] / 1000.0], [p_cel.ideal_point[1]], color="#D97706", s=190, marker="*", label="★ Ideal (800k, 200)", zorder=6)
     ax1.scatter([p_cel.anti_ideal_point[0] / 1000.0], [p_cel.anti_ideal_point[1]], color="#BE123C", s=95, marker="X", label="✕ Nadir aprox. (300k, 600)", zorder=6)
-    for k, lbl, col, mk, dx, dy in [
-        ("L1", "L₁ (600k, 400)", "#2563EB", "s", -75, 16),
-        ("L2", "L₂ (595.1k, 396.7)", "#334155", "o", -110, -28),
-        ("L_inf", "L∞ (572.7k, 381.8)", "#E11D48", "D", -120, 12),
+    for k, lbl, col, mk in [
+        ("L1", "L₁ (600k, 400)", "#2563EB", "s"),
+        ("L2", "L₂ (595.1k, 396.7)", "#334155", "o"),
+        ("L_inf", "L∞ (572.7k, 381.8)", "#E11D48", "D"),
     ]:
         sol = s_cel[k]
         ax1.scatter([sol.objectives[0] / 1000.0], [sol.objectives[1]], color=col, s=85, marker=mk, edgecolors="#FFFFFF", lw=1, label=lbl, zorder=7)
     ax1.set_title("Clase 15: Espacio de Objetivos (Z₁ vs Z₂)", fontsize=10, fontweight="bold")
     ax1.set_xlabel("Utilidad Total (miles USD)", fontsize=8.5)
     ax1.set_ylabel("Emisión Contaminantes (kg)", fontsize=8.5)
-    ax1.grid(True); ax1.legend(fontsize=7.2, loc="upper left")
+    ax1.grid(True)
+    ax1.legend(fontsize=7.2, loc="upper left")
 
-    # Subplot 2: Espacio de Decisiones (Polígono Factible)
     poly_x = [0, 0, 200, 300, 300, 0]
     poly_y = [100, 200, 200, 100, 0, 100]
     ax2.fill(poly_x, poly_y, facecolor="#0F766E", alpha=0.14, edgecolor="#0F766E", lw=1.8, label="Región Factible")
@@ -192,16 +126,18 @@ def generate_figures():
     ax2.set_title("Clase 15: Espacio de Decisiones (x₁ vs x₂)", fontsize=10, fontweight="bold")
     ax2.set_xlabel("x₁ (Celdas Fotovoltaicas)", fontsize=8.5)
     ax2.set_ylabel("x₂ (Celdas GP)", fontsize=8.5)
-    ax2.set_xlim(-15, 320); ax2.set_ylim(-10, 225)
-    ax2.grid(True); ax2.legend(fontsize=7.2, loc="lower right")
+    ax2.set_xlim(-15, 320)
+    ax2.set_ylim(-10, 225)
+    ax2.grid(True)
+    ax2.legend(fontsize=7.2, loc="lower right")
 
     plt.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, "clase15_pareto_iso.png"), dpi=180)
     plt.close(fig)
 
-    # --- FIGURA 3: Triobjetivo 3D (Espacio 3D + Radar) ---
-    m_tri, p_tri, s_tri, _, par_tri = _load_solve("04_triobjetivo_3d.json")
-    fig = plt.figure(figsize=(10.5, 4.4), dpi=180)
+    # --- FIGURA: Triobjetivo 3D (Espacio 3D + Radar) ---
+    _, p_tri, s_tri, _, par_tri = _load_solve("04_triobjetivo_3d.json")
+    fig = plt.figure(figsize=(10.5, 4.3), dpi=180)
     ax3d = fig.add_subplot(121, projection="3d")
     ax3d.scatter(
         [p.objectives[0] for p in par_tri],
@@ -220,15 +156,15 @@ def generate_figures():
     ax3d.set_zlabel("Social (pts)", fontsize=7.5)
     ax3d.legend(fontsize=6.5, loc="upper left")
 
-    # Radar de % Logro de Flota 4 Objetivos
-    m_flo, _, s_flo, _, _ = _load_solve("05_flota_vehiculos.json")
+    _, _, s_flo, _, _ = _load_solve("05_flota_vehiculos.json")
     ax_rad = fig.add_subplot(122, polar=True)
     cats = ["Costo", "Autonomía", "T. Carga", "Seguridad"]
-    N = len(cats)
-    angles = [n / float(N) * 2 * np.pi for n in range(N)] + [0.0]
-    ax_rad.set_xticks(angles[:-1]); ax_rad.set_xticklabels(cats, fontsize=8, fontweight="bold")
+    n_cats = len(cats)
+    angles = [n / float(n_cats) * 2 * np.pi for n in range(n_cats)] + [0.0]
+    ax_rad.set_xticks(angles[:-1])
+    ax_rad.set_xticklabels(cats, fontsize=8, fontweight="bold")
     ax_rad.set_ylim(min(0, *(v for sol in s_flo.values() for v in sol.achievement_pct)), 108)
-    ax_rad.plot(angles, [100] * (N + 1), lw=1.4, ls="--", color="#D97706", label="Ideal (100%)")
+    ax_rad.plot(angles, [100] * (n_cats + 1), lw=1.4, ls="--", color="#D97706", label="Ideal (100%)")
     for k, lbl, col in [("L1", "L₁", "#2563EB"), ("L2", "L₂", "#334155"), ("L_inf", "L∞", "#E11D48")]:
         vals = s_flo[k].achievement_pct.copy()
         vals += [vals[0]]
@@ -241,9 +177,9 @@ def generate_figures():
     fig.savefig(os.path.join(FIG_DIR, "triobjetivo_3d_y_radar.png"), dpi=180)
     plt.close(fig)
 
-    # --- FIGURA 4: MIP Discreto (Sin línea falsa continua) ---
+    # --- FIGURA: MIP Discreto ---
     _, p_mip, s_mip, _, par_mip = _load_solve("03_mip_produccion.json")
-    fig, ax = plt.subplots(figsize=(9.5, 3.8), dpi=180)
+    fig, ax = plt.subplots(figsize=(9.5, 3.6), dpi=180)
     for grp, col, mk, lbl in [("L1", "#2563EB", "^", "Pareto L₁ (MIP)"), ("L2", "#64748B", "o", "Pareto L₂ (B&B)"), ("L_inf", "#E11D48", "D", "Pareto L∞ (MIP)")]:
         pts = [p for p in par_mip if p.metric == grp]
         if pts:
@@ -251,17 +187,13 @@ def generate_figures():
     ax.scatter([p_mip.ideal_point[0]], [p_mip.ideal_point[1]], color="#D97706", s=190, marker="*", label="★ Ideal (1350, 230)", zorder=6)
     ax.scatter([p_mip.anti_ideal_point[0]], [p_mip.anti_ideal_point[1]], color="#BE123C", s=95, marker="X", label="✕ Nadir aprox. (750, 380)", zorder=6)
     ax.scatter([s_mip["L1"].objectives[0]], [s_mip["L1"].objectives[1]], color="#2563EB", s=110, marker="s", edgecolors="#FFFFFF", lw=1.2, label="Solución L₁", zorder=7)
-    for metric, label, color, marker in [
-        ("L2", "Solución L₂", "#334155", "o"),
-        ("L_inf", "Solución L∞", "#E11D48", "D"),
-    ]:
-        ax.scatter(*s_mip[metric].objectives, color=color, s=110, marker=marker,
-                   edgecolors="#FFFFFF", lw=1.2, label=label, zorder=7)
-
-    ax.set_title("Producción mixta: aproximación de Pareto mediante puntos", fontsize=9.5, fontweight="bold", y=1.22)
+    for metric, label, color, marker in [("L2", "Solución L₂", "#334155", "o"), ("L_inf", "Solución L∞", "#E11D48", "D")]:
+        ax.scatter(*s_mip[metric].objectives, color=color, s=110, marker=marker, edgecolors="#FFFFFF", lw=1.2, label=label, zorder=7)
+    ax.set_title("Producción mixta (MIP): aproximación discreta de Pareto", fontsize=9.5, fontweight="bold", y=1.22)
     ax.set_xlabel("Rendimiento (USD)", fontsize=8.5)
     ax.set_ylabel("Costo Operativo (USD)", fontsize=8.5)
-    ax.grid(True); ax.legend(fontsize=7.0, loc="lower center", bbox_to_anchor=(0.5, 1.01), ncol=3, frameon=True)
+    ax.grid(True)
+    ax.legend(fontsize=7.0, loc="lower center", bbox_to_anchor=(0.5, 1.01), ncol=3, frameon=True)
     plt.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, "mip_discreto.png"), dpi=180)
     plt.close(fig)
@@ -293,8 +225,8 @@ class NumberedCanvas(canvas.Canvas):
         self.saveState()
         self.setFont("DejaVu", 7.5)
         self.setFillColor(colors.HexColor("#64748B"))
-        self.drawString(48, 754, "OptiCompromise — Manual de Usuario y Casos de Uso | IAD UNAL")
-        self.drawRightString(612 - 48, 754, "Opción 4: Programación de Compromiso")
+        self.drawString(48, 754, "OptiCompromise — Manual de Usuario")
+        self.drawRightString(612 - 48, 754, "Programación de Compromiso Multiobjetivo")
         self.setStrokeColor(colors.HexColor("#CBD5E1"))
         self.setLineWidth(0.6)
         self.line(48, 748, 612 - 48, 748)
@@ -313,6 +245,21 @@ def _scaled_image(path: str, max_width: float, max_height: float | None = None) 
     return Image(path, width=w * scale, height=h * scale)
 
 
+def _info_box(text: str, box_style: ParagraphStyle, bg="#F8FAFC", border="#CBD5E1"):
+    return Table(
+        [[Paragraph(text, box_style)]],
+        colWidths=[516],
+        style=TableStyle([
+            ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor(bg)),
+            ("BOX", (0, 0), (-1, -1), 0.9, colors.HexColor(border)),
+            ("TOPPADDING", (0, 0), (-1, -1), 6),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+            ("LEFTPADDING", (0, 0), (-1, -1), 8),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+        ]),
+    )
+
+
 def build_pdf(output_path: str):
     generate_figures()
 
@@ -326,45 +273,44 @@ def build_pdf(output_path: str):
     )
     styles = getSampleStyleSheet()
 
-    title_style = ParagraphStyle("TitleV2", parent=styles["Normal"], fontName="DejaVu-Bold", fontSize=23, leading=28, textColor=colors.HexColor("#0F172A"), spaceAfter=4)
-    subtitle_style = ParagraphStyle("SubV2", parent=styles["Normal"], fontName="DejaVu-Bold", fontSize=11, leading=15, textColor=colors.HexColor("#E11D48"), spaceAfter=12)
-    h1_style = ParagraphStyle("H1V2", parent=styles["Normal"], fontName="DejaVu-Bold", fontSize=13.5, leading=18, textColor=colors.HexColor("#0F172A"), spaceBefore=10, spaceAfter=4, keepWithNext=True)
-    h2_style = ParagraphStyle("H2V2", parent=styles["Normal"], fontName="DejaVu-Bold", fontSize=10.5, leading=14, textColor=colors.HexColor("#E11D48"), spaceBefore=8, spaceAfter=3, keepWithNext=True)
-    body_style = ParagraphStyle("BodyV2", parent=styles["Normal"], fontName="DejaVu", fontSize=8.8, leading=13, textColor=colors.HexColor("#1E293B"), spaceAfter=5)
-    bullet_style = ParagraphStyle("BulletV2", parent=styles["Normal"], fontName="DejaVu", fontSize=8.5, leading=12.5, textColor=colors.HexColor("#1E293B"), leftIndent=12, spaceAfter=3)
-    th_style = ParagraphStyle("THV2", parent=styles["Normal"], fontName="DejaVu-Bold", fontSize=7.8, leading=10, textColor=colors.white, alignment=1)
-    td_style = ParagraphStyle("TDV2", parent=styles["Normal"], fontName="DejaVu", fontSize=7.8, leading=10.5, textColor=colors.HexColor("#0F172A"))
-    td_bold = ParagraphStyle("TDBV2", parent=styles["Normal"], fontName="DejaVu-Bold", fontSize=7.8, leading=10.5, textColor=colors.HexColor("#0F172A"))
-    code_style = ParagraphStyle("CodeV2", parent=styles["Normal"], fontName="DejaVuMono", fontSize=7.5, leading=10.5, textColor=colors.HexColor("#0F172A"))
-    cap_style = ParagraphStyle("CapV2", parent=styles["Normal"], fontName="DejaVu-Italic", fontSize=7.8, leading=10, textColor=colors.HexColor("#475569"), alignment=1, spaceBefore=3, spaceAfter=8)
-    box_style = ParagraphStyle("BoxV2", parent=styles["Normal"], fontName="DejaVu", fontSize=8.3, leading=12.2, textColor=colors.HexColor("#0F172A"))
+    title_style = ParagraphStyle("TitleV3", parent=styles["Normal"], fontName="DejaVu-Bold", fontSize=23, leading=28, textColor=colors.HexColor("#0F172A"), spaceAfter=4)
+    subtitle_style = ParagraphStyle("SubV3", parent=styles["Normal"], fontName="DejaVu-Bold", fontSize=11, leading=15, textColor=colors.HexColor("#E11D48"), spaceAfter=10)
+    h1_style = ParagraphStyle("H1V3", parent=styles["Normal"], fontName="DejaVu-Bold", fontSize=13, leading=17, textColor=colors.HexColor("#0F172A"), spaceBefore=8, spaceAfter=4, keepWithNext=True)
+    h2_style = ParagraphStyle("H2V3", parent=styles["Normal"], fontName="DejaVu-Bold", fontSize=10.2, leading=14, textColor=colors.HexColor("#E11D48"), spaceBefore=7, spaceAfter=3, keepWithNext=True)
+    body_style = ParagraphStyle("BodyV3", parent=styles["Normal"], fontName="DejaVu", fontSize=8.7, leading=12.8, textColor=colors.HexColor("#1E293B"), spaceAfter=5)
+    bullet_style = ParagraphStyle("BulletV3", parent=styles["Normal"], fontName="DejaVu", fontSize=8.5, leading=12.4, textColor=colors.HexColor("#1E293B"), leftIndent=12, spaceAfter=3)
+    th_style = ParagraphStyle("THV3", parent=styles["Normal"], fontName="DejaVu-Bold", fontSize=7.8, leading=10, textColor=colors.white, alignment=1)
+    td_style = ParagraphStyle("TDV3", parent=styles["Normal"], fontName="DejaVu", fontSize=7.8, leading=10.6, textColor=colors.HexColor("#0F172A"))
+    td_bold = ParagraphStyle("TDBV3", parent=styles["Normal"], fontName="DejaVu-Bold", fontSize=7.8, leading=10.6, textColor=colors.HexColor("#0F172A"))
+    code_style = ParagraphStyle("CodeV3", parent=styles["Normal"], fontName="DejaVuMono", fontSize=7.4, leading=10.2, textColor=colors.HexColor("#0F172A"))
+    cap_style = ParagraphStyle("CapV3", parent=styles["Normal"], fontName="DejaVu-Italic", fontSize=7.7, leading=10, textColor=colors.HexColor("#475569"), alignment=1, spaceBefore=3, spaceAfter=7)
+    box_style = ParagraphStyle("BoxV3", parent=styles["Normal"], fontName="DejaVu", fontSize=8.2, leading=12.0, textColor=colors.HexColor("#0F172A"))
 
     story = []
 
     # =========================================================================
-    # PORTADA
+    # PORTADA LIMPIA
     # =========================================================================
-    story.append(Spacer(1, 14))
-    story.append(Paragraph("UNIVERSIDAD NACIONAL DE COLOMBIA — FACULTAD DE MINAS", ParagraphStyle("UH", fontName="DejaVu-Bold", fontSize=9.5, leading=12, textColor=colors.HexColor("#E11D48"))))
-    story.append(Paragraph("INTRODUCCIÓN AL ANÁLISIS DE DECISIONES (IAD) | CONCURSO DE HERRAMIENTAS — OPCIÓN 4", ParagraphStyle("DH", fontName="DejaVu", fontSize=8, leading=11, textColor=colors.HexColor("#64748B"), spaceAfter=12)))
-    story.append(HRFlowable(width="100%", thickness=2.2, color=colors.HexColor("#E11D48"), spaceAfter=14))
+    story.append(Spacer(1, 10))
+    story.append(Paragraph("UNIVERSIDAD NACIONAL DE COLOMBIA — FACULTAD DE MINAS", ParagraphStyle("UH", fontName="DejaVu-Bold", fontSize=9.2, leading=12, textColor=colors.HexColor("#E11D48"))))
+    story.append(Paragraph("INTRODUCCIÓN AL ANÁLISIS DE DECISIONES (IAD) · MANUAL DE USUARIO", ParagraphStyle("DH", fontName="DejaVu", fontSize=8.2, leading=11, textColor=colors.HexColor("#64748B"), spaceAfter=10)))
+    story.append(HRFlowable(width="100%", thickness=2.2, color=colors.HexColor("#E11D48"), spaceAfter=12))
 
     story.append(Paragraph("OptiCompromise", title_style))
-    story.append(Paragraph("Manual de Usuario, Fundamentación Matemática, Casos de Validación y Glosario", subtitle_style))
+    story.append(Paragraph("Manual de Usuario: Cómo Formular, Resolver e Interpretar Modelos Multiobjetivo", subtitle_style))
     story.append(Paragraph(
-        "Herramienta web interactiva de software libre para formular, normalizar, resolver y visualizar problemas de decisión multiobjetivo lineales (continuos y enteros mixtos MIP) mediante <b>Programación de Compromiso (L₁, L₂ y L∞)</b>.",
-        body_style
+        "Guía práctica paso a paso para definir problemas de decisión lineal continuos, enteros o mixtos (MIP), ajustar preferencias entre criterios en conflicto, analizar la frontera eficiente y exportar resultados mediante <b>Programación de Compromiso (L₁, L₂ y L∞)</b>.",
+        body_style,
     ))
     story.append(Spacer(1, 6))
 
     meta_rows = [
-        [Paragraph("<b>Asignatura y Reto</b>", td_bold), Paragraph("Introducción al Análisis de Decisiones (2026-2S) · Opción 4: Programación de Compromiso", td_style)],
+        [Paragraph("<b>Asignatura</b>", td_bold), Paragraph("Introducción al Análisis de Decisiones (IAD) — Sede Medellín", td_style)],
         [Paragraph("<b>Docente / Apoyo</b>", td_bold), Paragraph("Patricia Jaramillo Álvarez, PhD  |  Jaime Andrés Díaz Guerra, MSc", td_style)],
         [Paragraph("<b>Autores</b>", td_bold), Paragraph("Fabián Andrés Hurtado Arango · Oscar David Arango Garcia", td_style)],
-        [Paragraph("<b>Tecnología Libre</b>", td_bold), Paragraph("Next.js 15 (15.5.29) + React + Tailwind + Plotly.js + KaTeX  |  FastAPI + SciPy (HiGHS & SLSQP) + openpyxl + SheetJS CE 0.20.3", td_style)],
-        [Paragraph("<b>Licencia</b>", td_bold), Paragraph("MIT License (uso, modificación y distribución académica abierta)", td_style)],
+        [Paragraph("<b>Alcance</b>", td_bold), Paragraph("Modelos lineales y enteros mixtos (MIP) con 2 o más objetivos, restricciones ≤, ≥, = y pesos interactivos", td_style)],
     ]
-    t_meta = Table(meta_rows, colWidths=[125, 391])
+    t_meta = Table(meta_rows, colWidths=[115, 401])
     t_meta.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#F8FAFC")),
         ("BOX", (0, 0), (-1, -1), 1, colors.HexColor("#CBD5E1")),
@@ -376,104 +322,36 @@ def build_pdf(output_path: str):
     story.append(t_meta)
     story.append(Spacer(1, 10))
 
-    story.append(_scaled_image(os.path.join(FIG_DIR, "arquitectura.png"), max_width=516, max_height=232))
-    story.append(Paragraph("Figura 1: Arquitectura visual de OptiCompromise (cabecera, secciones de trabajo, preferencias y visualizaciones).", cap_style))
-    story.append(Spacer(1, 8))
-    story.append(Table(
-        [[Paragraph(
-            "<b>Declaración de Software Libre e IA (Sección 12):</b> Todo el proyecto está licenciado bajo MIT y emplea exclusivamente bibliotecas libres (SciPy BSD-3, NumPy BSD-3, FastAPI MIT, Next.js 15/React MIT, Plotly MIT, KaTeX MIT, openpyxl MIT, SheetJS CE 0.20.3 Apache-2.0, ReportLab BSD). Se utilizó IA como apoyo en arquitectura, pruebas y contraste de las fórmulas con el material de IAD.",
-            box_style
-        )]],
-        colWidths=[516],
-        style=TableStyle([
-            ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#FFF1F2")),
-            ("BOX", (0, 0), (-1, -1), 1, colors.HexColor("#E11D48")),
-            ("TOPPADDING", (0, 0), (-1, -1), 6),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-            ("LEFTPADDING", (0, 0), (-1, -1), 8),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 8),
-        ])
-    ))
-    story.append(PageBreak())
-
-    # =========================================================================
-    # SECCIÓN 1: FUNDAMENTACIÓN TEÓRICA Y MATEMÁTICA
-    # =========================================================================
-    story.append(Paragraph("1. Fundamentación Teórica y Formulación Matemática", h1_style))
-    story.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#E11D48"), spaceAfter=8))
-    story.append(Paragraph(
-        "En problemas reales con <i>q ≥ 2</i> criterios en conflicto (por ejemplo maximizar utilidad económica mientras se minimiza contaminación), los óptimos individuales pueden ser incompatibles. La <b>programación de compromiso</b> minimiza una distancia ponderada al <b>punto ideal (Z*)</b> sobre la región factible.",
-        body_style
-    ))
-
-    story.append(Paragraph("1.1 Matriz de pagos, punto ideal y nadir aproximado", h2_style))
-    story.append(Paragraph(
-        "El motor resuelve primero cada objetivo <i>Z_k(x)</i> en solitario sobre la región factible <i>X</i> (entre óptimos alternativos, mejora la suma de los otros objetivos escalados) y construye la matriz <i>M[k, i] = Z_i(x*(k))</i>:",
-        body_style
-    ))
-    story.append(Paragraph(
-        "• <b>Punto Ideal (Z*):</b> Z*_i = max_k M[k, i] si Z_i se maximiza, o min_k M[k, i] si Z_i se minimiza (diagonal de la matriz).<br/>"
-        "• <b>Nadir aproximado (Z_peor):</b> peor valor observado por columna de pagos. El nadir teórico toma los peores valores entre las soluciones eficientes. El antiideal los toma sobre toda la región factible.<br/>"
-        "• <b>Rango de Conflicto:</b> R_i = |Z*_i − Z_peor,i|. Si el rango de pagos es cero, se usa el rango factible si es positivo y finito. Un objetivo constante tiene brecha cero. Si el peor extremo factible no se puede calcular, se usa una unidad del objetivo.",
-        bullet_style
-    ))
-
-    story.append(Paragraph("1.2 Normalización por rango y métricas L₁, L₂ y L∞", h2_style))
-    story.append(Paragraph(
-        "La desviación D_i(x) divide la brecha al ideal por el rango R_i. Para maximizar se resta Z_i(x) del ideal y para minimizar se resta el ideal de Z_i(x). El logro es <b>100 · (1 − D_i(x)) %</b>. Una brecha superior a 1 da un logro negativo.",
-        body_style
-    ))
-    met_rows = [
-        [Paragraph("<b>Métrica</b>", th_style), Paragraph("<b>Formulación Exacta Resuelta</b>", th_style), Paragraph("<b>Comportamiento Decisional</b>", th_style)],
-        [
-            Paragraph("<b>L₁ (Manhattan)</b>", td_bold),
-            Paragraph("min ∑ w_i · D_i(x)<br/>Solver: LP / MILP (HiGHS)", code_style),
-            Paragraph("<b>Compensatorio / Utilitarista:</b> permite sacrificar un objetivo si otro mejora más; tiende a vértices extremos.", td_style),
-        ],
-        [
-            Paragraph("<b>L₂ (Euclidiana)</b>", td_bold),
-            Paragraph("min ∑ (w_i · D_i(x))²<br/>D₂ = √(∑ (w_i · D_i)²)<br/>Solver: QP SLSQP / Branch-and-Bound MIP", code_style),
-            Paragraph("Eleva al cuadrado cada brecha ya ponderada. La función cuadrática es convexa y puede tener varios óptimos.", td_style),
-        ],
-        [
-            Paragraph("<b>L∞ (Minimax)</b>", td_bold),
-            Paragraph("min λ  s.a.  w_i · D_i(x) ≤ λ (∀i), λ ≥ 0<br/>Solver: LP / MILP Minimax (HiGHS)", code_style),
-            Paragraph("Reduce la mayor brecha ponderada. Las restricciones activas comparten esa brecha.", td_style),
-        ],
-    ]
-    t_met = Table(met_rows, colWidths=[85, 210, 221])
-    t_met.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#111524")),
-        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F8FAFC")]),
-        ("BOX", (0, 0), (-1, -1), 0.8, colors.HexColor("#CBD5E1")),
-        ("INNERGRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#E2E8F0")),
-        ("TOPPADDING", (0, 0), (-1, -1), 5),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
-    ]))
-    story.append(t_met)
+    cap_desktop = os.path.join(CAP_DIR, "opticompromise-escritorio.jpg")
+    story.append(_scaled_image(cap_desktop, max_width=516, max_height=315))
+    story.append(Paragraph("Figura 1: Vista principal de OptiCompromise en escritorio (pestañas de trabajo, panel de preferencias, gráfico interactivo y exportaciones).", cap_style))
     story.append(Spacer(1, 4))
-    story.append(Paragraph(
-        "<b>Convención de IAD:</b> Clase 15 (pp. 9 y 19) eleva al cuadrado la brecha ya ponderada. Minimizar su suma equivale a minimizar la raíz. En los empates de L∞ y de L₁ con pesos nulos, el motor busca reducir la suma de brechas manteniendo el valor óptimo primario.",
-        body_style
+    story.append(_info_box(
+        "<b>Para comenzar en 30 segundos:</b> Al abrir la aplicación se carga automáticamente el caso <i>Planificación de Celdas Fotovoltaicas</i>. Puedes mover los deslizadores de <b>Preferencias</b> a la izquierda para ver cómo cambian las soluciones en vivo, o ir al menú <b>Ejemplos</b> en el pie de página para abrir cualquiera de los 6 casos precargados.",
+        box_style, bg="#FFF1F2", border="#E11D48"
     ))
-
     story.append(PageBreak())
-    # =========================================================================
-    # SECCIÓN 2: GUÍA PASO A PASO DE OPTICOMPROMISE
-    # =========================================================================
-    story.append(Paragraph("2. Guía Paso a Paso de Uso (Sin Escribir Código)", h1_style))
-    story.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#E11D48"), spaceAfter=8))
 
-    steps_rows = [
-        [Paragraph("<b>Paso</b>", th_style), Paragraph("<b>Zona de la Interfaz</b>", th_style), Paragraph("<b>Acción del Usuario</b>", th_style)],
-        [Paragraph("<b>1. Cargar o Crear</b>", td_bold), Paragraph("<b>Formular</b> y Pie de página", td_style), Paragraph("Abre cualquiera de los 6 casos precargados desde el botón <b>Ejemplos</b> del pie de página o mediante <b>Cargar ejercicio</b> (<font face='DejaVuMono'>.xlsx</font> de <font face='DejaVuMono'>ejercicios/</font>, <font face='DejaVuMono'>.csv</font> con coma o punto y coma, o <font face='DejaVuMono'>.json</font>). Pulsa <b>Nuevo modelo</b> para empezar desde cero, <b>Guardar (.json)</b> para descargar la formulación actual, o <b>Obtener plantilla (.xlsx)</b> para diligenciar la hoja <b>Modelo</b>.", td_style)],
-        [Paragraph("<b>2. Formular Modelo</b>", td_bold), Paragraph("Pestaña <b>Formular</b> (<b>Modo Tabla</b> / <b>Modo Algebraico</b>)", td_style), Paragraph("Define variables (ℝ, ℤ, {0,1} y cotas), objetivos (Max/Min) y restricciones (≤, ≥, =). En <b>Modo Algebraico</b> escribe ecuaciones como <font face='DejaVuMono'>Max Z1 = 50*x1 + 120*x2</font>; mientras existan cambios sin aplicar, el estado marca <b>Borrador sin aplicar</b> y bloquea vistas/exportación hasta pulsar <b>Aplicar Ecuaciones y Resolver</b>. La <b>Vista Previa LaTeX</b> se actualiza en vivo.", td_style)],
-        [Paragraph("<b>3. Ajustar Pesos</b>", td_bold), Paragraph("Panel <b>Preferencias</b>", td_style), Paragraph("Escribe un peso o ajusta su deslizador. Pulsa <b>Fijar peso</b> para mantenerlo al ajustar los demás. Los pesos libres se redistribuyen y conservan la suma de 1. Para <b>Igualar pesos</b>, desbloquea los pines que tengan un valor distinto al reparto equitativo.", td_style)],
-        [Paragraph("<b>4. Ver Método y Explorar</b>", td_bold), Paragraph("Pestañas <b>Ver método</b> y <b>Explorar resultados</b>", td_style), Paragraph("En <b>Explorar resultados</b> analiza <b>Objetivos 2D</b> (Pareto + Isodistancia + Zona Factible), <b>Sensibilidad de pesos</b> (21 puntos entre 0 y 1, en tres paneles), <b>Espacio 3D</b>, <b>Radar (% Logro)</b> y <b>Región Factible</b> (2 variables, con malla discreta ℤ). En <b>Ver método</b> inspecciona la Matriz de Pagos, normalización y el acordeón <b>Modo Rayos X (L∞)</b>.", td_style)],
-        [Paragraph("<b>5. Exportar</b>", td_bold), Paragraph("<b>Explorar resultados</b>", td_style), Paragraph("Descarga <b>Excel (.xlsx)</b> o <b>PDF (.pdf)</b> con el modelo, resultados e imágenes de todas las gráficas aplicables. La hoja <b>Modelo</b> del Excel se puede reabrir desde <b>Formular</b>.", td_style)],
+    # =========================================================================
+    # SECCIÓN 1: MAPA RÁPIDO DE LA INTERFAZ
+    # =========================================================================
+    story.append(Paragraph("1. Mapa Rápido de la Interfaz", h1_style))
+    story.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#E11D48"), spaceAfter=6))
+    story.append(Paragraph(
+        "La pantalla está organizada en tres pestañas principales en la parte superior y un pie de página fijo con utilidades de consulta:",
+        body_style,
+    ))
+    map_rows = [
+        [Paragraph("<b>Zona</b>", th_style), Paragraph("<b>Para qué sirve</b>", th_style)],
+        [Paragraph("<b>Cabecera superior</b>", td_bold), Paragraph("Muestra el título del ejercicio activo, descripción, fuente académica, el conteo de variables/objetivos/restricciones y el botón de <b>Tema claro / oscuro</b>.", td_style)],
+        [Paragraph("<b>Pestaña Formular</b>", td_bold), Paragraph("Permite crear un modelo desde cero, importar archivos (<b>.xlsx</b>, <b>.csv</b>, <b>.json</b>), descargar la plantilla oficial, guardar tu modelo en <b>.json</b> y editar variables, objetivos y restricciones en <b>Modo Tabla</b> o <b>Modo Algebraico</b>.", td_style)],
+        [Paragraph("<b>Pestaña Ver método</b>", td_bold), Paragraph("Muestra paso a paso cómo calcula el motor: la <b>Matriz de Pagos</b>, el Punto Ideal, el Nadir aproximado, la normalización por rango y el detalle algebraico de las restricciones Minimax (<b>Modo Rayos X L∞</b>).", td_style)],
+        [Paragraph("<b>Pestaña Explorar resultados</b>", td_bold), Paragraph("Reúne el panel <b>Preferencias</b> (pesos), los gráficos interactivos (2D, Sensibilidad, Región Factible, Espacio 3D, Radar), las tablas comparativas y los botones de exportación (<b>Copiar</b>, <b>Excel</b>, <b>PDF</b>).", td_style)],
+        [Paragraph("<b>Píldora de estado</b>", td_bold), Paragraph("A la derecha de las pestañas indica en todo momento si el modelo está <b>Óptimo</b>, <b>Factible</b>, <b>Borrador sin aplicar</b> o si hay un <b>Error</b> que corregir.", td_style)],
+        [Paragraph("<b>Pie de página</b>", td_bold), Paragraph("Acceso rápido a este <b>Manual de usuario</b> y al menú desplegable <b>Ejemplos</b> con los 6 casos precargados.", td_style)],
     ]
-    t_steps = Table(steps_rows, colWidths=[85, 130, 301])
-    t_steps.setStyle(TableStyle([
+    t_map = Table(map_rows, colWidths=[125, 391])
+    t_map.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#111524")),
         ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F8FAFC")]),
         ("BOX", (0, 0), (-1, -1), 0.8, colors.HexColor("#CBD5E1")),
@@ -482,17 +360,95 @@ def build_pdf(output_path: str):
         ("TOPPADDING", (0, 0), (-1, -1), 4),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
     ]))
-    story.append(t_steps)
+    story.append(t_map)
     story.append(Spacer(1, 8))
 
-    # Capturas reales recientes (proporcionales con PIL.Image)
-    cap_desktop = os.path.join(ROOT_DIR, "docs", "capturas", "opticompromise-escritorio.jpg")
-    cap_method = os.path.join(ROOT_DIR, "docs", "capturas", "opticompromise-metodo.jpg")
-    if os.path.exists(cap_desktop) and os.path.exists(cap_method):
-        t_caps_light = Table(
+    # =========================================================================
+    # SECCIÓN 2: PASO A PASO — CONSTRUIR O CARGAR UN MODELO
+    # =========================================================================
+    story.append(Paragraph("2. Cómo Construir o Cargar un Modelo (Paso a Paso)", h1_style))
+    story.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#E11D48"), spaceAfter=6))
+
+    story.append(Paragraph("2.1 Opción A — Abrir un caso de ejemplo precargado", h2_style))
+    story.append(Paragraph(
+        "Haz clic en <b>Ejemplos</b> en el pie de página y selecciona cualquiera de los 6 modelos listos (<i>Celdas Fotovoltaicas</i>, <i>Transporte</i>, <i>Triobjetivo 3D</i>, <i>Producción Mixta MIP</i>, <i>Flota de Vehículos</i> o <i>Producción de Papel</i>). El modelo se carga y se resuelve automáticamente.",
+        body_style,
+    ))
+
+    story.append(Paragraph("2.2 Opción B — Formular en Modo Tabla", h2_style))
+    story.append(Paragraph(
+        "1. Entra a <b>Formular</b> y pulsa <b>Nuevo modelo</b> (o edita el actual).<br/>"
+        "2. En <b>Variables</b>, define cada variable con su nombre (ej. <font face='DejaVuMono'>x1</font>), tipo (<b>Continua ℝ</b>, <b>Entera ℤ</b> o <b>Binaria {0,1}</b>) y cotas <b>Mín</b> y <b>Máx</b> (deja Máx vacío si no tiene cota superior).<br/>"
+        "3. En <b>Objetivos</b>, agrega 2 o más criterios, elige <b>Maximizar</b> o <b>Minimizar</b> y escribe los coeficientes numéricos de cada variable.<br/>"
+        "4. En <b>Restricciones</b>, agrega las restricciones lineales con operador <b>≤</b>, <b>≥</b> o <b>=</b> y su lado derecho (RHS).<br/>"
+        "5. Verifica el modelo en la <b>Vista Previa Matemática (LaTeX)</b> abajo y pulsa el botón rojo <b>Resolver</b>.",
+        bullet_style,
+    ))
+    cap_formular = os.path.join(CAP_DIR, "opticompromise-formular.jpg")
+    if os.path.exists(cap_formular):
+        story.append(_scaled_image(cap_formular, max_width=490, max_height=225))
+        story.append(Paragraph("Figura 2: Pestaña Formular en Modo Tabla (botones de plantilla/carga/guardado, metadatos y definición de variables).", cap_style))
+
+    story.append(PageBreak())
+    story.append(Paragraph("2.3 Opción C — Formular en Modo Algebraico", h2_style))
+    story.append(Paragraph(
+        "Si prefieres escribir ecuaciones directamente como en el tablero, selecciona <b>Modo Algebraico</b> dentro de <b>Formular</b>:",
+        body_style,
+    ))
+    story.append(Paragraph(
+        "• <b>Objetivos:</b> escribe una línea por objetivo, por ejemplo <font face='DejaVuMono'>Max Z1 (Utilidad) = 1000*x1 + 3000*x2</font> o <font face='DejaVuMono'>Min Z2 (Costo) = x1 + 1/2*x2</font>. <i>Nota:</i> escribe fracciones como <font face='DejaVuMono'>1/2*x2</font> (sin paréntesis) y no incluyas constantes independientes en los objetivos.<br/>"
+        "• <b>Restricciones:</b> escribe <font face='DejaVuMono'>s.a.</font> (o <font face='DejaVuMono'>sujeto a:</font>) y luego una restricción por línea con <font face='DejaVuMono'>&lt;=</font>, <font face='DejaVuMono'>&gt;=</font>, <font face='DejaVuMono'>=</font>, <font face='DejaVuMono'>==</font> o símbolos <font face='DejaVuMono'>≤</font>/<font face='DejaVuMono'>≥</font> (acepta coma decimal y variables en ambos lados, ej. <font face='DejaVuMono'>2x1 &lt;= x2 + 10</font>).<br/>"
+        "• <b>Aplicar cambios:</b> mientras editas el texto aparece la píldora <b>Borrador sin aplicar</b>. Pulsa <b>Aplicar Ecuaciones y Resolver</b> para validar las ecuaciones y resolver (o <b>Descartar borrador</b> para cancelar). Si necesitas cambiar tipos ℤ/{0,1} o cotas, hazlo en <b>Modo Tabla</b>.",
+        bullet_style,
+    ))
+    cap_alg = os.path.join(CAP_DIR, "opticompromise-algebraico.jpg")
+    if os.path.exists(cap_alg):
+        story.append(_scaled_image(cap_alg, max_width=490, max_height=225))
+        story.append(Paragraph("Figura 3: Editor en Modo Algebraico con las ecuaciones del modelo lineal.", cap_style))
+
+    story.append(Paragraph("2.4 Opción D — Importar y guardar archivos (.xlsx, .csv, .json)", h2_style))
+    story.append(Paragraph(
+        "• <b>Obtener plantilla (.xlsx):</b> descarga la plantilla oficial en Excel. Diligencia la hoja <b>Modelo</b> con tus variables, objetivos y restricciones y cárgala luego con <b>Cargar ejercicio</b>.<br/>"
+        "• <b>Cargar ejercicio:</b> admite libros <b>.xlsx</b> (lee la hoja <i>Modelo</i>), archivos <b>.csv</b> (separados por coma <font face='DejaVuMono'>,</font> o punto y coma <font face='DejaVuMono'>;</font> de Excel en español) y archivos <b>.json</b>.<br/>"
+        "• <b>Guardar (.json):</b> descarga en cualquier momento la formulación actual para conservarla o compartirla.",
+        bullet_style,
+    ))
+    story.append(Spacer(1, 3))
+    story.append(_info_box(
+        "<b>Nota para docentes y monitores:</b> Si deseas crear talleres, exámenes o variantes personalizadas por estudiante en Excel, <b>la guía completa de estructura de columnas, filas válidas, reglas de formato y un ejemplo resuelto está incluida dentro del propio archivo de plantilla</b> (pulsa <b>Obtener plantilla (.xlsx)</b> y abre las hojas <b>Guia_Docente</b> y <b>Ejemplo_Papel</b>).",
+        box_style, bg="#F0FDFA", border="#0F766E"
+    ))
+    story.append(PageBreak())
+
+    # =========================================================================
+    # SECCIÓN 3: CONFIGURAR PREFERENCIAS, RESOLVER E INTERPRETAR RESULTADOS
+    # =========================================================================
+    story.append(Paragraph("3. Configurar Pesos, Resolver e Interpretar Resultados", h1_style))
+    story.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#E11D48"), spaceAfter=6))
+
+    story.append(Paragraph("3.1 Ajustar preferencias (Pesos Σw = 1)", h2_style))
+    story.append(Paragraph(
+        "En el panel izquierdo de <b>Explorar resultados</b> puedes mover el deslizador o escribir directamente el peso de cada objetivo (admite punto o coma decimal). Pulsa <b>Fijar peso</b> para bloquear un valor mientras ajustas los demás; los pesos libres se reescalan automáticamente para mantener la suma igual a <b>1.000</b>. El botón <b>Igualar pesos</b> asigna pesos iguales (<i>1/q</i>) a todos los objetivos (si hay pines incompatibles fijados, te pedirá desbloquearlos primero).",
+        body_style,
+    ))
+
+    story.append(Paragraph("3.2 Vistas disponibles en Explorar resultados", h2_style))
+    story.append(Paragraph(
+        "• <b>Objetivos 2D:</b> muestra el Punto Ideal (★), el Nadir aproximado (✕), las soluciones <b>L₁</b>, <b>L₂</b> y <b>L∞</b>, la <b>Frontera Pareto</b> aproximada (puedes hacer clic en los puntos muestreados para inspeccionarlos o aplicar sus pesos), la <b>Zona Factible</b> y las <b>Curvas de Isodistancia</b> (con su guía explicativa).<br/>"
+        "• <b>Sensibilidad de pesos</b> (modelos de 2 objetivos): evalúa 21 combinaciones de pesos entre 0 y 1 y compara cómo varía la desviación al ideal en L₁, L₂ y L∞.<br/>"
+        "• <b>Región Factible (2D)</b> (modelos de 2 variables): dibuja el conjunto factible en el espacio de decisiones (<i>x₁</i> vs <i>x₂</i>), incluyendo malla discreta cuando hay variables enteras o binarias.<br/>"
+        "• <b>Espacio 3D</b> y <b>Radar (% Logro)</b> (modelos con ≥ 3 objetivos): permiten rotar la frontera en tres ejes y comparar el porcentaje de logro simultáneo de todas las métricas.<br/>"
+        "• <b>Tablas numéricas:</b> debajo del gráfico encuentras la <b>Comparación de soluciones</b> (valor de cada objetivo, % de logro y distancia agregada Dₚ) y los <b>Valores óptimos por variable</b>.",
+        bullet_style,
+    ))
+
+    cap_method = os.path.join(CAP_DIR, "opticompromise-metodo.jpg")
+    cap_3d = os.path.join(CAP_DIR, "opticompromise-3d.jpg")
+    if os.path.exists(cap_method) and os.path.exists(cap_3d):
+        t_caps = Table(
             [[
-                _scaled_image(cap_desktop, max_width=252, max_height=182),
-                _scaled_image(cap_method, max_width=252, max_height=182),
+                _scaled_image(cap_method, max_width=252, max_height=180),
+                _scaled_image(cap_3d, max_width=252, max_height=180),
             ]],
             colWidths=[258, 258],
             style=TableStyle([
@@ -500,68 +456,101 @@ def build_pdf(output_path: str):
                 ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
                 ("LEFTPADDING", (0, 0), (-1, -1), 2),
                 ("RIGHTPADDING", (0, 0), (-1, -1), 2),
-                ("TOPPADDING", (0, 0), (-1, -1), 2),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
             ]),
         )
-        story.append(t_caps_light)
-        story.append(Paragraph("Figura 2: Capturas reales de OptiCompromise — Explorar resultados con Objetivos 2D y Preferencias (izq.) y vista Ver método con Matriz de pagos del mismo ejercicio (der.).", cap_style))
+        story.append(t_caps)
+        story.append(Paragraph("Figura 4: Pestaña Ver método con la Matriz de pagos (izq.) y vista Espacio 3D en Explorar resultados (der.).", cap_style))
+
+    story.append(Paragraph("3.3 Entender el cálculo en Ver método", h2_style))
+    story.append(Paragraph(
+        "La pestaña <b>Ver método</b> muestra la <b>Matriz de Pagos</b> (<i>q × q</i>), donde cada fila corresponde a optimizar un único objetivo en solitario. La diagonal forma el <b>Punto Ideal (Z*)</b> y el peor valor observado por columna define el <b>Nadir aproximado</b>. A partir de su diferencia se calcula el rango de normalización y, en el acordeón inferior (<b>Modo Rayos X</b>), puedes inspeccionar las restricciones exactas del problema Minimax L∞ con los datos de tu modelo.",
+        body_style,
+    ))
+
+    # =========================================================================
+    # SECCIÓN 4: COPIAR Y EXPORTAR RESULTADOS
+    # =========================================================================
+    story.append(Paragraph("4. Copiar y Exportar Resultados", h1_style))
+    story.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#E11D48"), spaceAfter=6))
+    story.append(Paragraph(
+        "En la esquina superior derecha de <b>Explorar resultados</b> dispones de tres botones de salida y de descarga <b>PNG</b> dentro del propio gráfico:",
+        body_style,
+    ))
+    story.append(Paragraph(
+        "• <b>Copiar para informe:</b> copia al portapapeles las tablas completas (pesos, matriz de pagos, ideal/nadir, distancias, objetivos y variables) en formato HTML y Markdown listo para pegar en Word, Google Docs o Notion.<br/>"
+        "• <b>Excel (.xlsx):</b> genera un libro con las hojas <i>Resumen_Ejecutivo</i>, <i>Matriz_de_Pagos</i>, <i>Soluciones_Compromiso</i>, <i>Frontera_Pareto</i>, imágenes de cada gráfica aplicable y una hoja <b>Modelo</b> estandarizada que puedes volver a cargar en OptiCompromise.<br/>"
+        "• <b>PDF (.pdf):</b> descarga un informe completo paginado con la formulación matemática, resultados numéricos y todas las gráficas correspondientes al modelo.",
+        bullet_style,
+    ))
     story.append(PageBreak())
 
     # =========================================================================
-    # SECCIÓN 3: CASOS DE USO Y VALIDACIÓN CRUZADA
+    # SECCIÓN 5: SOLUCIÓN DE PROBLEMAS FRECUENTES
     # =========================================================================
-    story.append(Paragraph("3. Casos de Demostración y Validación Oficial", h1_style))
+    story.append(Paragraph("5. Solución de Problemas Frecuentes", h1_style))
+    story.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#E11D48"), spaceAfter=6))
+    err_rows = [
+        [Paragraph("<b>Mensaje / Situación</b>", th_style), Paragraph("<b>Causa probable y cómo solucionarlo</b>", th_style)],
+        [Paragraph("<b>Modelo infactible</b>", td_bold), Paragraph("No existe ningún punto que cumpla todas las restricciones y cotas simultáneamente. Revisa en <b>Formular</b> si hay sentidos invertidos (<font face='DejaVuMono'>≤</font> vs <font face='DejaVuMono'>≥</font>) o cotas mínimas mayores que máximas.", td_style)],
+        [Paragraph("<b>Modelo no acotado</b>", td_bold), Paragraph("Al menos un objetivo puede crecer o disminuir indefinidamente. Agrega restricciones que limiten el sistema o asigna una cota superior <b>Máx</b> a las variables.", td_style)],
+        [Paragraph("<b>Borrador sin aplicar</b>", td_bold), Paragraph("Editaste ecuaciones en <b>Modo Algebraico</b> sin confirmar. Pulsa <b>Aplicar Ecuaciones y Resolver</b> (o <b>Descartar borrador</b> si quieres volver atrás).", td_style)],
+        [Paragraph("<b>Error al cargar Excel con fórmulas</b>", td_bold), Paragraph("El libro contiene fórmulas sin valor numérico guardado. Abre el archivo en Excel/LibreOffice y guárdalo normalmente antes de cargarlo (o pega valores numéricos).", td_style)],
+        [Paragraph("<b>Quiero volver al último caso bueno</b>", td_bold), Paragraph("Cuando una edición invalida el modelo, aparece el botón <b>Restaurar último modelo válido</b> para recuperar al instante la formulación y pesos anteriores.", td_style)],
+    ]
+    t_err = Table(err_rows, colWidths=[145, 371])
+    t_err.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#111524")),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F8FAFC")]),
+        ("BOX", (0, 0), (-1, -1), 0.8, colors.HexColor("#CBD5E1")),
+        ("INNERGRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#E2E8F0")),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("TOPPADDING", (0, 0), (-1, -1), 4),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+    ]))
+    story.append(t_err)
+    story.append(Spacer(1, 8))
+
+    # =========================================================================
+    # SECCIÓN 6: FUNDAMENTO MATEMÁTICO, CASOS DE VALIDACIÓN Y GLOSARIO
+    # =========================================================================
+    story.append(Paragraph("6. Fundamento Matemático, Casos Precargados y Glosario", h1_style))
     story.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#E11D48"), spaceAfter=6))
 
-    story.append(Paragraph("3.1 Caso Base 1: Planificación de Celdas Fotovoltaicas (Clase 15)", h2_style))
+    story.append(Paragraph("6.1 Métricas de compromiso L₁, L₂ y L∞", h2_style))
     story.append(Paragraph(
-        "Problema biobjetivo clásico del curso: maximizar Utilidad (1000x₁ + 3000x₂) y minimizar Contaminantes (x₁ + 2x₂) sujeto a x₁ + x₂ ≤ 400, 1000x₁ + 3000x₂ ≥ 300.000, x₁ ∈ [0, 300], x₂ ∈ [0, 200]. Con pesos iguales (0.5, 0.5), L₁ elige el vértice compensatorio (0, 200) con logros 60.0% / 50.0%, L₂ suaviza en (0, 198.36) con 59.02% / 50.82% y L∞ iguala ambos logros en <b>54.55%</b> en (0, 190.91).",
-        body_style
+        "Para cada criterio <i>i</i>, se calcula la desviación normalizada al ideal <i>D_i(x) = |Z*_i − Z_i(x)| / R_i</i> (con rango <i>R_i = |Z*_i − Z_peor,i|</i>) y el porcentaje de logro <b>100 · (1 − D_i(x)) %</b>:",
+        body_style,
     ))
-    story.append(_scaled_image(os.path.join(FIG_DIR, "clase15_pareto_iso.png"), max_width=500, max_height=205))
-    story.append(Paragraph("Figura 3: Espacio de objetivos con muestras de Pareto (izquierda) y región factible en espacio de decisiones (derecha) para Clase 15.", cap_style))
+    met_rows = [
+        [Paragraph("<b>Métrica</b>", th_style), Paragraph("<b>Formulación</b>", th_style), Paragraph("<b>Interpretación</b>", th_style)],
+        [Paragraph("<b>L₁ (Manhattan)</b>", td_bold), Paragraph("min ∑ w_i · D_i(x)", code_style), Paragraph("Compensatoria / utilitarista: busca la mejor suma ponderada; suele ubicarse en vértices.", td_style)],
+        [Paragraph("<b>L₂ (Euclidiana)</b>", td_bold), Paragraph("min ∑ (w_i · D_i(x))²", code_style), Paragraph("Penaliza más las desviaciones grandes, produciendo soluciones intermedias balanceadas.", td_style)],
+        [Paragraph("<b>L∞ (Minimax)</b>", td_bold), Paragraph("min λ  s.a. w_i · D_i(x) ≤ λ", code_style), Paragraph("Equitativa: minimiza la peor brecha ponderada entre todos los criterios.", td_style)],
+    ]
+    t_met = Table(met_rows, colWidths=[95, 165, 256])
+    t_met.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#111524")),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F8FAFC")]),
+        ("BOX", (0, 0), (-1, -1), 0.8, colors.HexColor("#CBD5E1")),
+        ("INNERGRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#E2E8F0")),
+        ("TOPPADDING", (0, 0), (-1, -1), 4),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+    ]))
+    story.append(t_met)
+    story.append(Spacer(1, 6))
 
-    story.append(Paragraph("3.2 Casos Avanzados y Bonus: Triobjetivo 3D, Flota (4Z) y Producción Mixta MIP", h2_style))
-    story.append(Paragraph(
-        "La herramienta incorpora casos avanzados verificados: (a) <b>Sostenibilidad Triobjetivo 3D</b> (3 variables continuas, 3 objetivos Max/Min/Max en 3D interactivo) y <b>Flota de Vehículos Eléctricos</b> (6 variables, 4 criterios, perfil Radar); y (b) <b>Producción Mixta MIP</b> con variable continua x₁, entera x₂ ∈ ℤ y binaria y₁ ∈ {0, 1}, cuya muestra discreta se dibuja con puntos individuales.",
-        body_style
-    ))
-    story.append(_scaled_image(os.path.join(FIG_DIR, "triobjetivo_3d_y_radar.png"), max_width=500, max_height=210))
-    story.append(Paragraph("Figura 4: Visualización 3D del caso Triobjetivo (izquierda) y gráfico Radar de % de logro para Flota de 4 objetivos (derecha).", cap_style))
+    story.append(_scaled_image(os.path.join(FIG_DIR, "clase15_pareto_iso.png"), max_width=500, max_height=195))
+    story.append(Paragraph("Figura 5: Caso base Celdas Fotovoltaicas — Espacio de objetivos con muestras Pareto (izq.) y región factible (der.).", cap_style))
 
     story.append(PageBreak())
-    story.append(_scaled_image(os.path.join(FIG_DIR, "mip_discreto.png"), max_width=495, max_height=198))
-    story.append(Paragraph("Figura 5: Muestra de Pareto del caso Producción Mixta MIP. En L₂, la ramificación y poda puede devolver una solución factible sin certificado si se agota el presupuesto.", cap_style))
+    story.append(_scaled_image(os.path.join(FIG_DIR, "triobjetivo_3d_y_radar.png"), max_width=500, max_height=195))
+    story.append(Paragraph("Figura 6: Visualización 3D del caso Triobjetivo (izq.) y gráfico Radar de % de logro para Flota de 4 objetivos (der.).", cap_style))
+    story.append(_scaled_image(os.path.join(FIG_DIR, "mip_discreto.png"), max_width=495, max_height=175))
+    story.append(Paragraph("Figura 7: Aproximación discreta de Pareto en el caso Producción Mixta MIP (variables continuas, enteras y binarias).", cap_style))
 
-    cap_mobile = os.path.join(ROOT_DIR, "docs", "capturas", "opticompromise-movil.jpg")
-    cap_3d = os.path.join(ROOT_DIR, "docs", "capturas", "opticompromise-3d.jpg")
-    if os.path.exists(cap_mobile) and os.path.exists(cap_3d):
-        t_caps_more = Table(
-            [[
-                _scaled_image(cap_mobile, max_width=252, max_height=182),
-                _scaled_image(cap_3d, max_width=252, max_height=182),
-            ]],
-            colWidths=[258, 258],
-            style=TableStyle([
-                ("ALIGN", (0, 0), (-1, -1), "CENTER"),
-                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                ("LEFTPADDING", (0, 0), (-1, -1), 2),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 2),
-                ("TOPPADDING", (0, 0), (-1, -1), 2),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
-            ]),
-        )
-        story.append(Spacer(1, 6))
-        story.append(t_caps_more)
-        story.append(Paragraph("Figura 6: Exploración de objetivos en móvil (izq.) y Espacio 3D del modelo Sostenibilidad en tema oscuro (der.).", cap_style))
-
-    story.append(PageBreak())
-    story.append(Paragraph("4. Resultados de los casos de demostración", h1_style))
-    story.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#E11D48"), spaceAfter=6))
-
+    story.append(Paragraph("6.2 Resumen de los 6 casos precargados", h2_style))
     val_rows = [
-        [Paragraph("<b>Caso Validado</b>", th_style), Paragraph("<b>Ideal / Nadir aprox.</b>", th_style), Paragraph("<b>Solución L₁</b>", th_style), Paragraph("<b>Solución L₂</b>", th_style), Paragraph("<b>Solución L∞</b>", th_style)],
+        [Paragraph("<b>Caso</b>", th_style), Paragraph("<b>Ideal / Nadir aprox.</b>", th_style), Paragraph("<b>L₁</b>", th_style), Paragraph("<b>L₂</b>", th_style), Paragraph("<b>L∞</b>", th_style)],
     ]
 
     def values(data):
@@ -590,6 +579,7 @@ def build_pdf(output_path: str):
             state = "" if sol.status == "optimal" else "<br/>Sin certificado"
             row.append(Paragraph(f"Z = {values(sol.objectives)}<br/>D = {sol.aggregate_distance:.4f}{state}", td_style))
         val_rows.append(row)
+
     t_val = Table(val_rows, colWidths=[106, 98, 104, 104, 104])
     t_val.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#111524")),
@@ -600,28 +590,22 @@ def build_pdf(output_path: str):
         ("BOTTOMPADDING", (0, 0), (-1, -1), 2.5),
     ]))
     story.append(t_val)
-    story.append(Spacer(1, 4))
 
-    # =========================================================================
-    # SECCIÓN 5: GLOSARIO DE CONCEPTOS (OBLIGATORIO E5)
-    # =========================================================================
-    story.append(Paragraph("5. Glosario de Conceptos", h1_style))
-    story.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#E11D48"), spaceAfter=8))
-
+    story.append(PageBreak())
+    story.append(Paragraph("6.3 Glosario de conceptos", h2_style))
     glossary = [
-        ("Programación de Compromiso", "Metodología de decisión multicriterio que selecciona la solución factible más cercana al Punto Ideal según una métrica de distancia Lp y un vector de pesos w."),
+        ("Programación de Compromiso", "Metodología multicriterio que selecciona la solución factible más cercana al Punto Ideal según una métrica de distancia Lp y un vector de pesos w."),
         ("Matriz de Pagos (Payoff Matrix)", "Tabla cuadrada q×q cuya fila k contiene los valores de todos los objetivos evaluados en el óptimo individual x*(k) del k-ésimo objetivo."),
-        ("Punto Ideal (Z*)", "Vector formado por el mejor desempeño individual de cada objetivo (diagonal de la matriz de pagos). Es inalcanzable simultáneamente cuando existe conflicto."),
-        ("Nadir aproximado (Z_peor)", "Peor valor de cada columna de pagos. El nadir teórico considera las soluciones eficientes. El antiideal considera todas las soluciones factibles."),
-        ("Normalización por Rango", "Cociente entre la brecha al ideal y el rango. Puede superar 1 cuando se usa la referencia de pagos."),
-        ("Grado de Logro (Z'_i)", "Porcentaje de satisfacción respecto al ideal: Z'_i(x) = 100 · (1 − D_i(x))%. Vale 100 % en el ideal. Con rango de pagos positivo, vale 0 % en la referencia de pagos."),
-        ("Métrica L₁ (Manhattan)", "Distancia ponderada lineal ∑ w_i D_i(x). Permite compensación total entre objetivos y suele ubicarse en vértices extremos."),
-        ("Métrica L₂ (Euclidiana)", "Distancia euclidiana de brechas ponderadas √(∑ (w_i D_i(x))²)."),
-        ("Métrica L∞ (Minimax / λ*)", "Minimiza la máxima desviación ponderada λ = max_i [w_i · D_i(x)]. Las restricciones activas comparten la máxima brecha ponderada."),
-        ("Frontera Eficiente de Pareto", "Conjunto de soluciones factibles no dominadas en todo el modelo. La aplicación filtra dominancia entre las soluciones muestreadas."),
-        ("Curvas de Isodistancia", "Contornos de igual distancia en los dos ejes elegidos. Su forma depende de la métrica y de los pesos."),
-        ("Programación Entera Mixta (MIP)", "Extensión con variables continuas (ℝ), enteras (ℤ) y binarias ({0,1}), tratada con HiGHS para L₁ y L∞ y ramificación y poda con presupuesto para L₂."),
-        ("Rango de pagos nulo", "Ideal y peor valor de la columna de pagos coinciden. El objetivo puede variar en la región factible."),
+        ("Punto Ideal (Z*)", "Vector formado por el mejor desempeño individual de cada objetivo (diagonal de la matriz de pagos). Es inalcanzable simultáneamente cuando hay conflicto."),
+        ("Nadir aproximado (Z_peor)", "Peor valor observado por columna en la matriz de pagos. El nadir teórico toma los peores valores entre las soluciones eficientes; el anti-ideal los toma sobre toda la región factible."),
+        ("Normalización por Rango", "Cociente entre la brecha al ideal y el rango de referencia R_i para comparar objetivos con distintas unidades y escalas."),
+        ("Grado de Logro (Z'_i)", "Porcentaje de satisfacción respecto al ideal: Z'_i(x) = 100 · (1 − D_i(x)) %. Vale 100 % en el ideal y 0 % en el nadir aproximado cuando el rango es positivo."),
+        ("Métrica L₁ (Manhattan)", "Suma de brechas ponderadas ∑ w_i D_i(x). Permite compensación directa entre criterios."),
+        ("Métrica L₂ (Euclidiana)", "Raíz de la suma de cuadrados de las brechas ponderadas √(∑ (w_i D_i(x))²)."),
+        ("Métrica L∞ (Minimax / λ*)", "Minimiza la mayor brecha ponderada λ = max_i [w_i · D_i(x)] buscando equilibrio entre objetivos."),
+        ("Frontera Eficiente de Pareto", "Conjunto de soluciones factibles no dominadas: no se puede mejorar ningún objetivo sin empeorar al menos otro."),
+        ("Curvas de Isodistancia", "Contornos de igual distancia ponderada respecto al ideal en los dos ejes elegidos."),
+        ("Programación Entera Mixta (MIP)", "Modelo que combina variables continuas (ℝ) con variables enteras (ℤ) o binarias ({0, 1})."),
     ]
     gl_rows = [[Paragraph(f"<b>{term}</b>", td_bold), Paragraph(defn, td_style)] for term, defn in glossary]
     t_gl = Table(gl_rows, colWidths=[145, 371])
@@ -629,13 +613,10 @@ def build_pdf(output_path: str):
         ("ROWBACKGROUNDS", (0, 0), (-1, -1), [colors.white, colors.HexColor("#F8FAFC")]),
         ("BOX", (0, 0), (-1, -1), 0.8, colors.HexColor("#CBD5E1")),
         ("INNERGRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#E2E8F0")),
-        ("TOPPADDING", (0, 0), (-1, -1), 1.6),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 1.6),
+        ("TOPPADDING", (0, 0), (-1, -1), 3),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
     ]))
     story.append(t_gl)
-    story.append(Spacer(1, 3))
-
-
 
     doc.build(story, canvasmaker=NumberedCanvas)
     print(f"✓ Manual PDF generado: {output_path}")

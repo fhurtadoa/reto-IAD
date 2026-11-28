@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { BookOpen, ChartNoAxesCombined, ChevronUp, FlaskConical, ListChecks } from "lucide-react";
+import { AlertTriangle, BookOpen, ChartNoAxesCombined, ChevronUp, FlaskConical, ListChecks, X } from "lucide-react";
 import TopBar from "../components/cockpit/TopBar";
 import SolverStatusPill from "../components/cockpit/SolverStatusPill";
 import ControlPanelLeft from "../components/cockpit/ControlPanelLeft";
@@ -503,12 +503,24 @@ export default function OptiCompromiseCockpitPage() {
     }
   };
 
+  const [importErrorModal, setImportErrorModal] = useState<{ fileName: string; detail: string } | null>(null);
+
+  useEffect(() => {
+    if (!importErrorModal) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setImportErrorModal(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [importErrorModal]);
+
   const handleImportExercise = async (file: File) => {
     if (hasAlgebraicDraft) return;
     const request = ++presetRequestRef.current;
     const revision = ++navigationRevision.current;
     setIsLoadingExercise(true);
     setLoadError("");
+    setImportErrorModal(null);
     try {
       const { model: parsed, weights: parsedWeights } = await importModelFromFile(file);
       const nextW = parsedWeights ?? Array(parsed.objectives.length).fill(1 / parsed.objectives.length);
@@ -520,7 +532,8 @@ export default function OptiCompromiseCockpitPage() {
     } catch (err: unknown) {
       if (request !== presetRequestRef.current) return;
       const message = err instanceof Error ? err.message : "No se pudo abrir el archivo (.xlsx, .json o .csv).";
-      setLoadError(`No se pudo importar el ejercicio. ${message}`);
+      setLoadError(`Formato inválido en «${file.name}»: ${message}`);
+      setImportErrorModal({ fileName: file.name, detail: message });
     } finally {
       if (request === presetRequestRef.current) setIsLoadingExercise(false);
     }
@@ -633,7 +646,6 @@ export default function OptiCompromiseCockpitPage() {
 
         <footer className="workspace-footer" aria-label="Ayuda y ejemplos">
           <a className="section-cue-link" href="/MANUAL_DE_USUARIO_Y_CASOS_DE_USO_OPTICOMPROMISE.pdf" target="_blank" rel="noopener noreferrer">Manual de usuario</a>
-          <a className="section-cue-link" href="/MANUAL_DOCENTE_OPTICOMPROMISE.pdf" target="_blank" rel="noopener noreferrer">Guía docente</a>
           <div ref={examplesMenuRef} className="footer-examples">
             <button
               type="button"
@@ -674,6 +686,61 @@ export default function OptiCompromiseCockpitPage() {
           <span className="footer-authors">Fabián Andrés Hurtado Arango · Oscar David Arango Garcia · IAD UNAL</span>
         </footer>
       </div>
+
+      {importErrorModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-[2px]"
+          role="presentation"
+          onClick={() => setImportErrorModal(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="import-error-modal-title"
+            className="w-full max-w-md rounded-xl border border-rose-200 dark:border-rose-900/70 bg-white dark:bg-[#181d30] p-5 shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300">
+                  <AlertTriangle size={18} aria-hidden="true" />
+                </div>
+                <div>
+                  <h2 id="import-error-modal-title" className="text-base font-semibold text-slate-900 dark:text-white">
+                    Formato inválido en el archivo cargado
+                  </h2>
+                  <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+                    El error se generó al validar el formato de <strong className="font-medium text-slate-800 dark:text-slate-100">{importErrorModal.fileName}</strong> (.xlsx, .csv o .json).
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Cerrar aviso"
+                className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                onClick={() => setImportErrorModal(null)}
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            </div>
+            <div className="mt-4 rounded-lg border border-rose-200/80 dark:border-rose-900/50 bg-rose-50/70 dark:bg-rose-950/30 p-3 text-sm text-rose-900 dark:text-rose-200">
+              {importErrorModal.detail}
+            </div>
+            <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+              Tu modelo actual se conservó intacto. Corrige el archivo o usa la plantilla oficial y vuelve a intentarlo.
+            </p>
+            <div className="mt-4 flex justify-end">
+              <button
+                type="button"
+                className="rounded-lg bg-rose-600 px-4 py-2 text-sm font-medium text-white hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2 dark:focus:ring-offset-[#181d30]"
+                onClick={() => setImportErrorModal(null)}
+              >
+                Entendido
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

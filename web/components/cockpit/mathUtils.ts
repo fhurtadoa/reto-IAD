@@ -1162,11 +1162,16 @@ function parseTabularMatrix(
           : "continuous";
       const minRaw = getField(row, ["min_o_rhs", "min", "lower_bound", "lb"]);
       const maxRaw = getField(row, ["max_o_peso", "max", "upper_bound", "ub"]);
+      const lower_bound = var_type === "binary" ? 0 : parseBoundCell(minRaw, 0, `cota inferior de «${name}»`);
+      const upper_bound = var_type === "binary" ? 1 : parseBoundCell(maxRaw, null, `cota superior de «${name}»`);
+      if (lower_bound !== null && upper_bound !== null && lower_bound > upper_bound) {
+        throw new Error(`La cota mínima de «${name}» (${lower_bound}) supera a la máxima (${upper_bound}).`);
+      }
       variables.push({
         name,
         var_type,
-        lower_bound: var_type === "binary" ? 0 : parseBoundCell(minRaw, 0, `cota inferior de «${name}»`),
-        upper_bound: var_type === "binary" ? 1 : parseBoundCell(maxRaw, null, `cota superior de «${name}»`),
+        lower_bound,
+        upper_bound,
       });
     } else if (sec.startsWith("obj")) {
       objRows.push(row);
@@ -1268,11 +1273,16 @@ function parseJsonModel(rawText: string, fileName: string): { model: ModelDefini
   if (!Array.isArray(obj.variables) || obj.variables.length < 1 || !Array.isArray(obj.objectives) || obj.objectives.length < 2) {
     throw new Error("El modelo JSON debe incluir al menos 1 variable y 2 objetivos.");
   }
+  const seenVarNames = new Set<string>();
   const variables: ModelDefinition["variables"] = obj.variables.map((item, idx) => {
     if (!item || typeof item !== "object") throw new Error(`Variable #${idx + 1} inválida en el JSON.`);
     const v = item as Record<string, unknown>;
     const name = String(v.name ?? "").trim();
     if (!name) throw new Error(`Escribe el nombre de la variable #${idx + 1}.`);
+    if (seenVarNames.has(name)) {
+      throw new Error(`El nombre de variable «${name}» está repetido en el JSON.`);
+    }
+    seenVarNames.add(name);
     const vtRaw = v.var_type === undefined || v.var_type === null || v.var_type === ""
       ? "continuous"
       : String(v.var_type).trim().toLowerCase();
@@ -1290,6 +1300,9 @@ function parseJsonModel(rawText: string, fileName: string): { model: ModelDefini
     const rawUb = v.upper_bound === undefined ? null : v.upper_bound;
     const lb = var_type === "binary" ? 0 : rawLb === null ? null : tabularNumber(rawLb, `cota inferior de «${name}»`);
     const ub = var_type === "binary" ? 1 : rawUb === null ? null : tabularNumber(rawUb, `cota superior de «${name}»`);
+    if (lb !== null && ub !== null && lb > ub) {
+      throw new Error(`La cota mínima de «${name}» (${lb}) supera a la máxima (${ub}).`);
+    }
     return { name, var_type, lower_bound: lb, upper_bound: ub };
   });
 

@@ -262,4 +262,23 @@ test("CSV con punto y coma (;), fórmulas sin caché en Excel y validación estr
     })), "bad_w.json")),
     /exactamente 2 valores/
   );
+  await assert.rejects(
+    () => importModelFromFile(fileFromBuffer(Buffer.from(JSON.stringify({
+      variables: [{ name: "x1" }, { name: "x1" }],
+      objectives: [{ name: "Z1", sense: "max", coefficients: [1, 1] }, { name: "Z2", sense: "min", coefficients: [1, 1] }],
+    })), "dup_var.json")),
+    /repetido en el JSON/
+  );
+
+  const wbBadBounds = xlsx.utils.book_new();
+  xlsx.utils.book_append_sheet(wbBadBounds, xlsx.utils.aoa_to_sheet([
+    ["Seccion", "Nombre", "Tipo_o_Sentido", "Min_o_RHS", "Max_o_Peso", "x1"],
+    ["Variable", "x1", "continuous", 20, 10],
+    ["Objetivo", "Z1", "max", "", 0.5, 2],
+    ["Objetivo", "Z2", "min", "", 0.5, 3],
+  ]), "Modelo");
+  await assert.rejects(
+    () => importModelFromFile(fileFromBuffer(xlsx.write(wbBadBounds, { type: "buffer", bookType: "xlsx" }), "bad_bounds.xlsx")),
+    /supera a la máxima/
+  );
 });
