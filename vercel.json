@@ -4,10 +4,10 @@
       "audit/opticompromise-iad": false
     }
   },
+  "framework": null,
   "installCommand": "cd web && npm install",
   "buildCommand": "cd web && npm run build",
-  "outputDirectory": "web/.next",
-  "framework": "nextjs",
+  "outputDirectory": "web/out",
   "functions": {
     "api/index.py": {
       "includeFiles": "{examples/**,api/fonts/**}",
