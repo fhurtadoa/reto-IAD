@@ -97,11 +97,11 @@ export default function OptiCompromiseCockpitPage() {
     result: SolveResponse;
   } | null>(null);
   const [lastValid, setLastValid] = useState<{ model: ModelDefinition; weights: WeightState } | null>(null);
-  const [workspace, setWorkspace] = useState<Workspace>("results");
+  const [workspace, setWorkspace] = useState<Workspace>("model");
   useEffect(() => {
     let saved: string | null = null;
     try { saved = window.localStorage.getItem(WORKSPACE_STORAGE); } catch { /* Storage may be disabled. */ }
-    if (saved === "model" || saved === "method") setWorkspace(saved);
+    if (saved === "method" || saved === "results") setWorkspace(saved);
   }, []);
 
   const navigationRevision = useRef(0);

@@ -323,7 +323,7 @@ def build_pdf(output_path: str):
     story.append(Spacer(1, 14))
 
     story.append(_info_box(
-        "<b>Para comenzar en 30 segundos:</b> Al abrir la aplicación se carga automáticamente el caso <i>Planificación de Celdas Fotovoltaicas</i>. Puedes mover los deslizadores de <b>Preferencias</b> a la izquierda para ver cómo cambian las soluciones en vivo, o usar el menú <b>Ejemplos</b> en el pie de página para abrir cualquiera de los 6 casos precargados.",
+        "<b>Para comenzar en 30 segundos:</b> Al abrir la aplicación se carga automáticamente el caso <i>Planificación de Celdas Fotovoltaicas</i> en <b>Formular</b>. Puedes editarlo, pulsar <b>Resolver</b> o pasar a <b>Explorar resultados</b> para mover los deslizadores de <b>Preferencias</b> en vivo, o usar <b>Ejemplos</b> en el pie de página para abrir cualquiera de los 6 casos precargados.",
         box_style, bg="#FFF1F2", border="#E11D48"
     ))
     story.append(Spacer(1, 10))

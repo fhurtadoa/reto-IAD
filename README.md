@@ -13,7 +13,7 @@
 ---
 
 ## Despliegue y Uso en Línea
-- **Aplicación web (Vercel):** `[PENDIENTE_URL_VERCEL]`
+- **Aplicación web (Vercel):** https://opticompromise.vercel.app
 - **Manual de Usuario (PDF):** disponible directamente desde el pie de página de la aplicación ([ver archivo](web/public/MANUAL_DE_USUARIO_Y_CASOS_DE_USO_OPTICOMPROMISE.pdf)).
 - **Plantilla oficial (.xlsx):** descargable desde *Formular → Obtener plantilla (.xlsx)* (incluye la hoja `Guia_Docente` y `Ejemplo_Papel`).
 
