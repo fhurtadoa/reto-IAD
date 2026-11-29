@@ -485,6 +485,18 @@ html { scrollbar-gutter: stable; }
   .report-actions .workspace-button { padding-inline: .45rem; }
 }
 
+@media (max-width: 639px) {
+  .workspace-footer { position: relative; }
+  .footer-examples { position: static; }
+  .footer-examples-popover {
+    left: 1rem;
+    right: 1rem;
+    width: auto;
+    max-height: 60vh;
+    overflow-y: auto;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .workspace-button, input[type="range"].weight-slider::-webkit-slider-thumb { transition: none; }
   .workspace-status-pill svg.animate-spin, .workspace-output svg.animate-spin { animation: none; }

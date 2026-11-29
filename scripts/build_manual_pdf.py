@@ -453,7 +453,7 @@ def build_pdf(output_path: str):
 
     story.append(Paragraph("3.2 Vistas disponibles en Explorar resultados", h2_style))
     story.append(Paragraph(
-        "• <b>Objetivos 2D:</b> ubica el Punto Ideal (★), el Nadir aproximado (✕), las soluciones <b>L₁</b>, <b>L₂</b> y <b>L∞</b>, la <b>Frontera Pareto</b> aproximada (puedes hacer clic en los puntos muestreados para ver o aplicar sus pesos), la <b>Zona Factible</b> y las <b>Curvas de Isodistancia</b>.",
+        "• <b>Objetivos 2D:</b> ubica el Punto Ideal (★), el Nadir aproximado (✕), las soluciones <b>L₁</b>, <b>L₂</b> y <b>L∞</b>, la <b>Frontera Pareto</b> aproximada (haz clic en cualquier punto muestreado para aplicar sus pesos, o desbloquea antes si hay pines 📌 incompatibles), la <b>Zona Factible</b> y las <b>Curvas de Isodistancia</b>.",
         bullet_style,
     ))
     cap_obj2d = os.path.join(CAP_DIR, "opticompromise-objetivos2d.jpg")
@@ -526,7 +526,7 @@ def build_pdf(output_path: str):
     story.append(PageBreak())
     story.append(Paragraph("3.3 Entender el cálculo en Ver método", h2_style))
     story.append(Paragraph(
-        "La pestaña <b>Ver método</b> presenta la <b>Matriz de Pagos</b> (<i>q × q</i>), donde cada fila corresponde a optimizar un objetivo individual por separado. La diagonal conforma el <b>Punto Ideal (Z*)</b> y el peor valor por columna define el <b>Nadir aproximado</b>. Debajo muestra la normalización por rango (si el rango de pagos es degenerado o casi cero, usa automáticamente el rango factible alternativo o marca el criterio como constante), la matriz normalizada de desviaciones Dᵢ y la comparación entre L₁, L₂ y L∞.",
+        "La pestaña <b>Ver método</b> presenta la <b>Matriz de Pagos</b> (<i>q × q</i>), donde cada fila corresponde a optimizar un objetivo individual por separado. La diagonal conforma el <b>Punto Ideal (Z*)</b> y el peor valor por columna define el <b>Nadir aproximado</b>. Debajo muestra la normalización por rango (si el rango de pagos es degenerado o casi cero, usa automáticamente el rango factible alternativo, marca el criterio como constante o aplica escala unitaria si no hay rango verificable), la matriz normalizada de desviaciones Dᵢ y la comparación entre L₁, L₂ y L∞.",
         body_style,
     ))
     cap_method = os.path.join(CAP_DIR, "opticompromise-metodo.jpg")
@@ -563,7 +563,7 @@ def build_pdf(output_path: str):
     story.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#E11D48"), spaceAfter=6))
     err_rows = [
         [Paragraph("<b>Mensaje / Situación</b>", th_style), Paragraph("<b>Causa probable y cómo solucionarlo</b>", th_style)],
-        [Paragraph("<b>Ventana de formato inválido al cargar archivo</b>", td_bold), Paragraph("El archivo <b>.xlsx</b> tiene un error de formato (extensión distinta a .xlsx, falta hoja <i>Modelo</i>, fórmulas sin valor calculado, pesos que no suman 1, variables repetidas o <i>Mín &gt; Máx</i>). Tu modelo actual se conserva intacto.", td_style)],
+        [Paragraph("<b>Ventana de formato inválido al cargar archivo</b>", td_bold), Paragraph("El archivo <b>.xlsx</b> tiene un error de formato o de cálculo (extensión distinta a .xlsx, falta hoja <i>Modelo</i>, fórmulas sin valor cacheado o con error como <font face='DejaVuMono'>#DIV/0!</font>, pesos que no suman 1, variables repetidas o <i>Mín &gt; Máx</i>). Tu modelo actual se conserva intacto.", td_style)],
         [Paragraph("<b>Modelo infactible</b>", td_bold), Paragraph("No existe ningún punto que cumpla todas las restricciones y cotas a la vez. Revisa en <b>Formular</b> si hay sentidos invertidos (<font face='DejaVuMono'>≤</font> vs <font face='DejaVuMono'>≥</font>) o cotas incompatibles.", td_style)],
         [Paragraph("<b>Modelo no acotado</b>", td_bold), Paragraph("Al menos un objetivo puede mejorar indefinidamente. Agrega restricciones o fija una cota superior <b>Máx</b> a las variables.", td_style)],
         [Paragraph("<b>Borrador sin aplicar</b>", td_bold), Paragraph("Editaste ecuaciones en <b>Modo Algebraico</b> sin confirmar. Pulsa <b>Aplicar Ecuaciones y Resolver</b> (o <b>Descartar borrador</b>).", td_style)],
@@ -638,7 +638,7 @@ def build_pdf(output_path: str):
             model = ModelDefinition.model_validate_json(file.read())
         payoff = compute_payoff_matrix(model)
         solutions, weights = solve_all_metrics(model, payoff, model.weights)
-        w_label = "(1/3, 1/3, 1/3)" if len(weights) == 3 and all(abs(w - 1 / 3) < 1e-3 for w in weights) else values(weights)
+        w_label = f"({', '.join(f'{w:.4f}' for w in weights)})" if any(abs(round(w, 2) - w) > 1e-6 for w in weights) else values(weights)
         row = [
             Paragraph(f"<b>{name}</b><br/>w = {w_label}", td_style),
             Paragraph(f"{values(payoff.ideal_point)}<br/>{values(payoff.anti_ideal_point)}", td_style),
@@ -667,7 +667,7 @@ def build_pdf(output_path: str):
         ("Punto Ideal (Z*)", "Vector formado por el mejor desempeño individual de cada objetivo (diagonal de la matriz de pagos). Es inalcanzable simultáneamente cuando hay conflicto."),
         ("Nadir aproximado (Z_peor)", "Peor valor observado por columna en la matriz de pagos. El nadir teórico toma los peores valores entre las soluciones eficientes; el anti-ideal los toma sobre toda la región factible."),
         ("Normalización por Rango", "Cociente entre la brecha al ideal y el rango de referencia R_i (de pagos o rango factible alternativo cuando el de pagos es nulo) para comparar objetivos con distintas unidades y escalas."),
-        ("Grado de Logro (Z'_i)", "Porcentaje de satisfacción respecto al ideal: Z'_i(x) = 100 · (1 − D_i(x)) %. Vale 100 % en el ideal y 0 % en el nadir aproximado cuando el rango es positivo."),
+        ("Grado de Logro (Z'_i)", "Porcentaje de satisfacción respecto al ideal: Z'_i(x) = 100 · (1 − D_i(x)) %. Vale 100 % en el ideal y 0 % en el nadir aproximado cuando la escala usa el rango de la matriz de pagos."),
         ("Métrica L₁ (Manhattan)", "Suma de brechas ponderadas ∑ w_i D_i(x). Permite compensación directa entre criterios."),
         ("Métrica L₂ (Euclidiana)", "Raíz de la suma de cuadrados de las brechas ponderadas √(∑ (w_i D_i(x))²)."),
         ("Métrica L∞ (Minimax / λ*)", "Minimiza la mayor brecha ponderada λ = max_i [w_i · D_i(x)] buscando equilibrio entre objetivos."),

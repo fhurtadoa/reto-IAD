@@ -251,6 +251,13 @@ export default function ControlPanelLeft({
   };
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const nameInputRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const el = nameInputRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [model.name]);
   const { values: weights, fixed } = weightState;
   const freeCount = fixed.filter(value => !value).length;
   const remainingWeight = availableWeight(weightState);
@@ -434,16 +441,21 @@ export default function ControlPanelLeft({
       {/* Encabezado del Modelo */}
       <div className="rounded-sm border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 space-y-2 border-l-4 border-l-[#E11D48]">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <input
+          <textarea
+            ref={nameInputRef}
             id="model-name-input"
             name="model-name"
-            type="text"
+            rows={1}
             value={model.name}
             readOnly={algebraicDirty} aria-describedby={algebraicDirty ? "metadata-lock" : undefined}
-            onChange={(e) => onMetadataChange({ name: e.target.value })}
+            onChange={(e) => {
+              e.currentTarget.style.height = "auto";
+              e.currentTarget.style.height = `${e.currentTarget.scrollHeight}px`;
+              onMetadataChange({ name: e.target.value.replace(/\r?\n/g, " ") });
+            }}
             aria-label="Nombre del problema"
             placeholder="Nombre del problema"
-            className="w-full min-w-0 text-sm font-bold bg-transparent text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#E11D48] rounded-sm px-1 -ml-1"
+            className="w-full min-w-0 text-sm font-bold leading-snug bg-transparent text-slate-900 dark:text-slate-100 resize-none overflow-hidden focus:outline-none focus:ring-1 focus:ring-[#E11D48] rounded-sm px-1 -ml-1"
           />
           <button
             type="button"

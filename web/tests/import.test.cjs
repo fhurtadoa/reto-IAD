@@ -223,6 +223,42 @@ test("Excel con fórmulas sin caché, fórmulas evaluadas y validación estricta
   );
   assert.equal(parsedCachedZero.model.objectives[0].coefficients[0], 0);
 
+  // Error de fórmula Excel (t: "e", p. ej. #DIV/0!) debe rechazarse en lugar de convertirse en 0
+  const wsFormulaError = xlsx.utils.aoa_to_sheet([
+    ["Seccion", "Nombre", "Tipo_o_Sentido", "Min_o_RHS", "Max_o_Peso", "x1", "x2"],
+    ["Variable", "x1", "continuous", 0, 10],
+    ["Variable", "x2", "continuous", 0, 10],
+    ["Objetivo", "Z1", "maximize", "", 0.5, { t: "e", f: "1/0", v: 0x07, w: "#DIV/0!" }, 3],
+    ["Objetivo", "Z2", "minimize", "", 0.5, 1, 1],
+    ["Restriccion", "R1", "<=", 5, "", 1, 1],
+  ]);
+  const wbFormulaError = xlsx.utils.book_new();
+  xlsx.utils.book_append_sheet(wbFormulaError, wsFormulaError, "Modelo");
+  await assert.rejects(
+    () => importModelFromFile(fileFromBuffer(xlsx.write(wbFormulaError, { type: "buffer", bookType: "xlsx" }), "err_div0.xlsx")),
+    /error de Excel en F4/
+  );
+
+  // Cabeceras acentuadas, variable homónima "Seccion" y descripción Meta vacía preservada
+  const wsAccented = xlsx.utils.aoa_to_sheet([
+    ["Sección", "Nombre", "Tipo_o_Sentido", "Mín_o_RHS", "Máx_o_Peso", "Seccion", "x2"],
+    ["Meta", "Accented Model", "", 9, "Ref UNAL"],
+    ["Variable", "Seccion", "continuous", 0, 10],
+    ["Variable", "x2", "continuous", 0, 10],
+    ["Objetivo", "Z1", "maximize", "", 0.5, 4, 2],
+    ["Objetivo", "Z2", "minimize", "", 0.5, 1, 3],
+    ["Restriccion", "R1", "<=", 8, "", 1, 1],
+  ]);
+  const wbAccented = xlsx.utils.book_new();
+  xlsx.utils.book_append_sheet(wbAccented, wsAccented, "Modelo");
+  const parsedAccented = await importModelFromFile(
+    fileFromBuffer(xlsx.write(wbAccented, { type: "buffer", bookType: "xlsx" }), "accented.xlsx")
+  );
+  assert.equal(parsedAccented.model.name, "Accented Model");
+  assert.equal(parsedAccented.model.description, "");
+  assert.equal(parsedAccented.model.variables[0].name, "Seccion");
+  assert.deepEqual(parsedAccented.model.objectives[0].coefficients, [4, 2]);
+
   const wsCached = xlsx.utils.aoa_to_sheet([
     ["Seccion", "Nombre", "Tipo_o_Sentido", "Min_o_RHS", "Max_o_Peso", "x1", "x2"],
     ["Variable", "x1", "continuous", 0, 10],

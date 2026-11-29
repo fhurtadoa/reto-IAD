@@ -46,12 +46,13 @@ def compute_pareto_frontier(
     var_names = [v.name for v in model.variables]
 
     weight_vectors = []
+    has_integer = any(v.var_type in ("integer", "binary") for v in model.variables)
 
     if n_objs == 2:
         for w1 in np.linspace(0.0, 1.0, num_samples):
             weight_vectors.append(np.array([w1, 1.0 - w1]))
     elif n_objs == 3:
-        steps = 10 if num_samples == 21 else max(2, num_samples // 2)  # genera 66 combinaciones cuando num_samples=21
+        steps = 6 if (has_integer and num_samples == 21) else (10 if num_samples == 21 else max(2, num_samples // 2))
         for i in range(steps + 1):
             w1 = i / steps
             for j in range(steps + 1 - i):
@@ -66,11 +67,11 @@ def compute_pareto_frontier(
             e_k = np.zeros(n_objs)
             e_k[k] = 1.0
             weight_vectors.append(e_k)
-        for _ in range(max(num_samples, 36)):
+        dirichlet_count = 20 if has_integer else max(num_samples, 36)
+        for _ in range(dirichlet_count):
             weight_vectors.append(rng.dirichlet(np.ones(n_objs)))
 
     raw_points: List[ParetoPoint] = []
-    has_integer = any(v.var_type in ("integer", "binary") for v in model.variables)
     reuse_sensitivity = (
         sensitivity is not None
         and n_objs == 2
@@ -168,7 +169,7 @@ def compute_pareto_frontier(
                     beta,
                     w,
                     x0=x0_seed,
-                    max_nodes=80,
+                    max_nodes=40,
                     max_seconds=2.0,
                 )
             else:

@@ -167,6 +167,9 @@ test("parseAlgebraicModel admite fracciones lineales, símbolos ·/×, s.a. en l
   const labeled = parseAlgebraicModel("Max Z1 = x\nMin Z2 = y\ns.t.\nCapacidad: x + y <= 10", model);
   assert.equal(labeled.ok, true, labeled.errors.join(" "));
   assert.equal(labeled.constraints[0].name, "Capacidad");
+
+  const colonSt = parseAlgebraicModel("Max Z1 = x\nMin Z2 = y\ns.t:\nx + y <= 10", model);
+  assert.equal(colonSt.ok, true, colonSt.errors.join(" "));
 });
 
 test("importModelFromFile rechaza JSON y CSV y conserva == al importar Excel (.xlsx)", async () => {

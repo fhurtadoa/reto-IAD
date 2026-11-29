@@ -9,7 +9,24 @@ import {
 } from "./mathUtils";
 
 type PlotTrace = Record<string, unknown>;
-type ObjectiveLayers = { showPareto: boolean; showFeasibleObj: boolean; showIsodistance: boolean };
+type ObjectiveLayers = { showPareto: boolean; showFeasibleObj: boolean; showIsodistance: boolean; compact?: boolean };
+
+function wrapAxisTitle(title: string, maxChars = 22): string {
+  if (title.length <= maxChars || title.includes("<br>")) return title;
+  const words = title.split(" ");
+  const lines: string[] = [];
+  let current = "";
+  for (const word of words) {
+    if (current && current.length + 1 + word.length > maxChars) {
+      lines.push(current);
+      current = word;
+    } else {
+      current = current ? `${current} ${word}` : word;
+    }
+  }
+  if (current) lines.push(current);
+  return lines.join("<br>");
+}
 
 function palette(isDark: boolean) {
   const paperBg = isDark ? "#111524" : "#FFFFFF";
@@ -44,7 +61,7 @@ function constantAxis(payoff: SolveResponse["payoff"], index: number): { range?:
   return range.every(Number.isFinite) ? { range } : {};
 }
 
-export function objectivePlot2D(model: ModelDefinition, solveResult: SolveResponse, axes: [number, number], isDark: boolean, { showPareto, showFeasibleObj, showIsodistance }: ObjectiveLayers) {
+export function objectivePlot2D(model: ModelDefinition, solveResult: SolveResponse, axes: [number, number], isDark: boolean, { showPareto, showFeasibleObj, showIsodistance, compact = false }: ObjectiveLayers) {
   const { paperBg, plotBg, gridColor, textColor, l2Color } = palette(isDark);
   const headers = solveResult.payoff.headers.map(escapeMarkup);
   const nObjs = headers.length;
@@ -317,11 +334,25 @@ export function objectivePlot2D(model: ModelDefinition, solveResult: SolveRespon
       autosize: true,
       paper_bgcolor: paperBg,
       plot_bgcolor: plotBg,
-      font: { color: textColor, size: 11 },
-      xaxis: { ...constantAxis(payoff, safeAxisX), title: { text: headers[safeAxisX] }, gridcolor: gridColor, zerolinecolor: gridColor, automargin: true },
-      yaxis: { ...constantAxis(payoff, safeAxisY), title: { text: headers[safeAxisY] }, gridcolor: gridColor, zerolinecolor: gridColor, automargin: true },
-      legend: { orientation: "h", y: -0.25, font: { size: 10 } },
-      margin: { l: 64, r: 48, t: 22, b: 84 },
+      font: { color: textColor, size: compact ? 10 : 11 },
+      xaxis: {
+        ...constantAxis(payoff, safeAxisX),
+        title: { text: compact ? wrapAxisTitle(headers[safeAxisX], 24) : headers[safeAxisX], standoff: compact ? 8 : 10 },
+        gridcolor: gridColor,
+        zerolinecolor: gridColor,
+        automargin: true,
+      },
+      yaxis: {
+        ...constantAxis(payoff, safeAxisY),
+        title: { text: compact ? wrapAxisTitle(headers[safeAxisY], 18) : headers[safeAxisY], standoff: compact ? 6 : 10 },
+        gridcolor: gridColor,
+        zerolinecolor: gridColor,
+        automargin: true,
+      },
+      legend: compact
+        ? { orientation: "h", x: 0, y: -0.44, font: { size: 9 } }
+        : { orientation: "h", y: -0.25, font: { size: 10 } },
+      margin: compact ? { l: 58, r: 14, t: 16, b: 108 } : { l: 64, r: 48, t: 22, b: 84 },
     },
   };
 }
@@ -482,7 +513,7 @@ export function radarPlot(solveResult: SolveResponse, isDark: boolean) {
   };
 }
 
-export function decisionPlot(model: ModelDefinition, solveResult: SolveResponse, isDark: boolean) {
+export function decisionPlot(model: ModelDefinition, solveResult: SolveResponse, isDark: boolean, compact = false) {
   const { paperBg, plotBg, gridColor, textColor, l2Color } = palette(isDark);
   const v0 = model.variables[0]?.name ?? "";
   const v1 = model.variables[1]?.name ?? "";
@@ -568,7 +599,7 @@ export function decisionPlot(model: ModelDefinition, solveResult: SolveResponse,
       })
       .map((o) => o.label);
 
-    // Evita que la etiqueta izquierda cruce los ticks del eje Y cuando la solución cae sobre el borde izquierdo
+    // Evita que la etiqueta izquierda cruce los ticks del eje Y o roce verticalmente otra etiqueta vecina
     let textPos = m.pos;
     if ((sx - decMinX) < 0.12 * decSpanX && textPos.includes("left")) {
       const otherAbove = decMetricDefs.some((other) => {
@@ -577,6 +608,21 @@ export function decisionPlot(model: ModelDefinition, solveResult: SolveResponse,
         return os?.variables && Math.abs(os.variables[v0] - sx) < 0.12 * decSpanX && os.variables[v1] > sy;
       });
       textPos = otherAbove ? "bottom right" : "top right";
+    }
+    if (m.key === "L2") {
+      const sInf = solveResult.solutions.L_inf;
+      const sL1 = solveResult.solutions.L1;
+      if (
+        sInf?.variables &&
+        sL1?.variables &&
+        Math.abs(sInf.variables[v0] - sx) < 0.12 * decSpanX &&
+        Math.abs(sL1.variables[v0] - sx) < 0.12 * decSpanX &&
+        Math.abs(sy - sInf.variables[v1]) < 0.08 * decSpanY &&
+        sy > sInf.variables[v1] &&
+        sy < sL1.variables[v1]
+      ) {
+        textPos = "middle right";
+      }
     }
 
     traces.push({
@@ -593,17 +639,31 @@ export function decisionPlot(model: ModelDefinition, solveResult: SolveResponse,
     });
   });
 
+  const decTitleX = escapeMarkup(v0);
+  const decTitleY = escapeMarkup(v1);
   return {
     dataDec: traces,
     layoutDec: {
       autosize: true,
       paper_bgcolor: paperBg,
       plot_bgcolor: plotBg,
-      font: { color: textColor, size: 11 },
-      xaxis: { title: { text: escapeMarkup(v0) }, gridcolor: gridColor, zerolinecolor: gridColor },
-      yaxis: { title: { text: escapeMarkup(v1) }, gridcolor: gridColor, zerolinecolor: gridColor },
-      legend: { orientation: "h", y: -0.22, font: { size: 10 } },
-      margin: { l: 58, r: 48, t: 22, b: 68 },
+      font: { color: textColor, size: compact ? 10 : 11 },
+      xaxis: {
+        title: { text: compact ? wrapAxisTitle(decTitleX, 24) : decTitleX, standoff: compact ? 8 : 10 },
+        gridcolor: gridColor,
+        zerolinecolor: gridColor,
+        automargin: true,
+      },
+      yaxis: {
+        title: { text: compact ? wrapAxisTitle(decTitleY, 18) : decTitleY, standoff: compact ? 6 : 10 },
+        gridcolor: gridColor,
+        zerolinecolor: gridColor,
+        automargin: true,
+      },
+      legend: compact
+        ? { orientation: "h", x: 0, y: -0.44, font: { size: 9 } }
+        : { orientation: "h", y: -0.22, font: { size: 10 } },
+      margin: compact ? { l: 56, r: 14, t: 16, b: 106 } : { l: 58, r: 48, t: 22, b: 78 },
     },
   };
 }

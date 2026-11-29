@@ -63,7 +63,7 @@ def paragraph(text, style="body"):
 def table(headers, rows, fractions):
     entries = [[paragraph(value, "header") for value in headers]]
     entries.extend([paragraph("—" if value is None else value, "table") for value in row] for row in rows)
-    grid = LongTable(entries, colWidths=[WIDTH * fraction for fraction in fractions], repeatRows=1, splitInRow=1)
+    grid = LongTable(entries, colWidths=[WIDTH * fraction for fraction in fractions], repeatRows=1)
     grid.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), NAVY),
         ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, PALE]),
@@ -246,12 +246,12 @@ def build_results_pdf(
                     f"Z{i + 1} · {objective.name}", label, number(solution.objectives[i]) if has_value else None,
                     number(payoff.ideal_point[i]), number(payoff.anti_ideal_point[i]), number(deviation),
                     number(result.weights[i] * deviation) if deviation is not None else None,
-                    number(achievement) + " %" if achievement is not None else None,
+                    f"{round(achievement, 2):.2f}".replace(".", ",") + "\u00A0%" if achievement is not None else None,
                 )
 
     story += [
         table(["Objetivo", "Métrica", "Valor", "Ideal", "Nadir aprox.", "Desviación", "Brecha ponderada", "Logro"], objective_rows(),
-              [.24, .08, .12, .11, .11, .11, .12, .11]),
+              [.23, .08, .12, .11, .11, .11, .11, .13]),
     ]
     if warnings:
         story.append(paragraph("Gráficas pendientes", "subheading"))

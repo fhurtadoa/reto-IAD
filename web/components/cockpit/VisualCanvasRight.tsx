@@ -193,13 +193,23 @@ export default function VisualCanvasRight({
     sensitivity: ["Efecto de los pesos", "Compara cuánto se aleja cada objetivo del ideal al variar la ponderación."],
   };
 
+  const [compactPlot, setCompactPlot] = useState(false);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(max-width: 639px)");
+    const sync = () => setCompactPlot(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
   const chart2D = useMemo(() => {
     if (!solveResult) return null;
     const { data2D, layout2D } = objectivePlot2D(
-      model, solveResult, [safeAxisX, safeAxisY], isDark, { showPareto, showFeasibleObj, showIsodistance },
+      model, solveResult, [safeAxisX, safeAxisY], isDark, { showPareto, showFeasibleObj, showIsodistance, compact: compactPlot },
     );
-    return { data: data2D, layout: { ...layout2D, uirevision: `objetivos-${modelKey}-${safeAxisX}-${safeAxisY}` } };
-  }, [model, modelKey, solveResult, safeAxisX, safeAxisY, isDark, showPareto, showFeasibleObj, showIsodistance]);
+    return { data: data2D, layout: { ...layout2D, uirevision: `objetivos-${modelKey}-${safeAxisX}-${safeAxisY}-${compactPlot}` } };
+  }, [model, modelKey, solveResult, safeAxisX, safeAxisY, isDark, showPareto, showFeasibleObj, showIsodistance, compactPlot]);
   const chart3D = useMemo(() => {
     if (!solveResult || nObjs < 3) return null;
     const { data3D, layout3D } = objectivePlot3D(solveResult, [safe3DX, safe3DY, safe3DZ], isDark, showPareto);
@@ -212,9 +222,9 @@ export default function VisualCanvasRight({
   }, [solveResult, modelKey, nObjs, isDark]);
   const decision = useMemo(() => {
     if (!solveResult || nVars !== 2) return null;
-    const { dataDec, layoutDec } = decisionPlot(model, solveResult, isDark);
-    return { data: dataDec, layout: { ...layoutDec, uirevision: `decisiones-${modelKey}` } };
-  }, [model, modelKey, solveResult, nVars, isDark]);
+    const { dataDec, layoutDec } = decisionPlot(model, solveResult, isDark, compactPlot);
+    return { data: dataDec, layout: { ...layoutDec, uirevision: `decisiones-${modelKey}-${compactPlot}` } };
+  }, [model, modelKey, solveResult, nVars, isDark, compactPlot]);
   const sensitivity = useMemo(() => {
     if (!solveResult || !sensitivityBase.length) return null;
     const selection = sensitivitySelection(solveResult, selectedWeight, isDark);

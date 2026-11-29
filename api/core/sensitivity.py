@@ -21,8 +21,8 @@ def compute_weight_sensitivity(
             model,
             payoff,
             weights=weights,
-            l2_max_nodes=120 if has_integer else 800,
-            l2_max_seconds=2.0 if has_integer else 2.0,
+            l2_max_nodes=60 if has_integer else 800,
+            l2_max_seconds=2.0,
         )
         for metric, points in curves.items():
             solution = solutions[metric]

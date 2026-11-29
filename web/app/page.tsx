@@ -406,7 +406,18 @@ export default function OptiCompromiseCockpitPage() {
 
   const handleApplyWeightsVector = (nextWeights: number[]) => {
     if (nextWeights.length !== model.objectives.length) return;
-    const nextState = createWeights(nextWeights);
+    const conflictIdx = weightState.fixed.findIndex(
+      (locked, i) => locked && Math.abs(nextWeights[i] - weightState.values[i]) > 1e-3,
+    );
+    if (conflictIdx >= 0) {
+      setWeightError("Hay pesos fijados con 📌. Desfíjalos antes de aplicar los pesos de esta muestra de Pareto.");
+      return;
+    }
+    const baseState = createWeights(nextWeights);
+    const nextState: WeightState = {
+      values: baseState.values,
+      fixed: [...weightState.fixed],
+    };
     setWeightError("");
     presetRequestRef.current++;
     setIsLoadingExercise(false);

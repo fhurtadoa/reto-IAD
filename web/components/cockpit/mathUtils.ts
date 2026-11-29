@@ -331,7 +331,7 @@ export function parseAlgebraicModel(
 
   rawLines.forEach(({ line: rawLine, lineNo }) => {
     let line = rawLine;
-    const saPrefix = line.match(/^(?:s\.a\.?|sujeto\s+a:?|s\.t\.?|subject\s+to:?|restricciones:?)(?:\s+(.*))?$/i);
+    const saPrefix = line.match(/^(?:s\.a\.?:?|sujeto\s+a:?|s\.t\.?:?|subject\s+to:?|restricciones:?)(?:\s+(.*))?$/i);
     if (saPrefix) {
       inConstraints = true;
       const remainder = (saPrefix[1] ?? "").trim();
@@ -1038,7 +1038,10 @@ export function computeDiscreteFeasiblePoints2D(
   return xs.length > 0 ? { x: xs, y: ys } : null;
 }
 
-type TabularRow = Record<string, string | number | boolean | null | undefined>;
+type TabularRow = {
+  fields: Record<string, string | number | boolean | null | undefined>;
+  cells: Array<string | number | boolean | null | undefined>;
+};
 
 function tabularNumber(raw: unknown, field: string, fallback?: number): number {
   const value = typeof raw === "string" ? raw.trim().replace(",", ".") : raw;
@@ -1065,18 +1068,32 @@ function parseTabularMatrix(
     throw new Error("La hoja importada está vacía.");
   }
 
+  const normHeader = (raw: unknown) =>
+    String(raw ?? "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .trim()
+      .toLowerCase();
+
   const headerIdx = matrixRows.findIndex(row =>
-    row.some(cell => ["seccion", "sección"].includes(String(cell ?? "").trim().toLowerCase()))
+    row.some(cell => normHeader(cell) === "seccion")
   );
   if (headerIdx < 0) throw new Error("La hoja Modelo no contiene el encabezado Seccion de la plantilla.");
 
   const headerRow = matrixRows[headerIdx].map((h) => String(h ?? "").trim());
+  const normalizedHeaders = headerRow.map((h) => normHeader(h));
+  const structCount = Math.min(5, headerRow.length);
   const rows: TabularRow[] = matrixRows.slice(headerIdx + 1).map((r) => {
-    const rec: TabularRow = Object.create(null);
-    headerRow.forEach((colName, cIdx) => {
-      if (colName) rec[colName] = r[cIdx];
+    const fields: Record<string, string | number | boolean | null | undefined> = Object.create(null);
+    // Preserva las primeras columnas estructurales frente a columnas de coeficientes homónimas
+    headerRow.forEach((_, cIdx) => {
+      const key = normalizedHeaders[cIdx];
+      if (!key) return;
+      if (cIdx < structCount || !(key in fields)) {
+        fields[key] = r[cIdx];
+      }
     });
-    return rec;
+    return { fields, cells: r };
   });
 
   let importedName = fileName.replace(/\.xlsx$/i, "");
@@ -1089,23 +1106,23 @@ function parseTabularMatrix(
 
   const getField = (row: TabularRow, candidates: string[]) => {
     for (const candidate of candidates) {
-      const key = Object.keys(row).find(k => k.toLowerCase() === candidate);
-      if (key !== undefined) return row[key];
+      const normCand = normHeader(candidate);
+      if (normCand in row.fields) return row.fields[normCand];
     }
     return undefined;
   };
 
   rows.forEach((row) => {
-    const sec = String(getField(row, ["seccion", "sección", "tipo", "elemento"]) ?? "")
+    const sec = String(getField(row, ["seccion", "tipo", "elemento"]) ?? "")
       .trim()
       .toLowerCase();
     if (sec === "meta" || sec === "metadata") {
       const metaName = String(getField(row, ["nombre", "name"]) ?? "").trim();
-      const metaDesc = String(getField(row, ["tipo_o_sentido", "description", "descripcion"]) ?? "").trim();
+      const rawDesc = getField(row, ["tipo_o_sentido", "description", "descripcion"]);
       const seed = getField(row, ["min_o_rhs", "pareto_seed"]);
       if (seed !== undefined && seed !== "") importedSeed = Number(seed);
       if (metaName) importedName = metaName;
-      if (metaDesc) importedDescription = metaDesc;
+      if (rawDesc !== undefined) importedDescription = String(rawDesc).trim();
       importedReference = String(getField(row, ["referencia", "fuente", "max_o_peso"]) ?? "").trim() || undefined;
     } else if (sec.startsWith("var")) {
       const name = String(getField(row, ["nombre", "name", "variable"]) ?? "").trim();
@@ -1153,15 +1170,20 @@ function parseTabularMatrix(
   const varNames = variables.map((v) => v.name);
   const objectives: ModelDefinition["objectives"] = [];
   const importedWeights: Array<number | null> = [];
-  const coefficientColumns = varNames.map((name) => {
+  const coefficientColIndices = varNames.map((name) => {
     const encoded = coefficientColumn(name);
-    // Los archivos antiguos conservan los nombres de columnas sin prefijo.
-    const column = headerRow.includes(encoded) ? encoded : name;
-    if (headerRow.filter(header => header === column).length !== 1 ||
-        (column !== encoded && MODEL_COLUMNS.some(metadata => metadata.toLowerCase() === name.toLowerCase()))) {
+    const encodedMatches = headerRow
+      .map((h, i) => (h === encoded ? i : -1))
+      .filter((i) => i >= 0);
+    if (encodedMatches.length === 1) return encodedMatches[0];
+    if (encodedMatches.length > 1) {
       throw new Error(`La variable «${name}» necesita una columna de coeficientes inequívoca.`);
     }
-    return column;
+    const plainMatches = headerRow
+      .map((h, i) => (i >= structCount && h === name ? i : -1))
+      .filter((i) => i >= 0);
+    if (plainMatches.length === 1) return plainMatches[0];
+    throw new Error(`La variable «${name}» necesita una columna de coeficientes inequívoca.`);
   });
 
   objRows.forEach((row, idx) => {
@@ -1174,7 +1196,7 @@ function parseTabularMatrix(
       throw new Error(`Indica minimize o maximize en el objetivo «${name}».`);
     }
     const sense = sRaw.startsWith("min") ? "minimize" : "maximize";
-    const coeffs = coefficientColumns.map((column, i) => tabularNumber(row[column], `«${name}», columna «${varNames[i]}»`, 0));
+    const coeffs = coefficientColIndices.map((cIdx, i) => tabularNumber(row.cells[cIdx], `«${name}», columna «${varNames[i]}»`, 0));
     objectives.push({ name, sense, coefficients: coeffs });
     const raw = getField(row, ["max_o_peso", "peso", "weight"]);
     importedWeights.push(String(raw ?? "").trim() ? tabularNumber(raw, `peso de «${name}»`) : null);
@@ -1189,7 +1211,7 @@ function parseTabularMatrix(
     }
     const sense = sRaw === ">=" || sRaw === "≥" ? ">=" : sRaw === "==" || sRaw === "=" ? "==" : "<=";
     const rhsVal = tabularNumber(getField(row, ["min_o_rhs", "rhs", "ld"]), `lado derecho de «${name}»`);
-    const coeffs = coefficientColumns.map((column, i) => tabularNumber(row[column], `«${name}», columna «${varNames[i]}»`, 0));
+    const coeffs = coefficientColIndices.map((cIdx, i) => tabularNumber(row.cells[cIdx], `«${name}», columna «${varNames[i]}»`, 0));
     return {
       name,
       coefficients: coeffs,
@@ -1246,13 +1268,19 @@ export async function importModelFromFile(file: File): Promise<{ model: ModelDef
   const sheet = wb.Sheets[sheetName];
   for (const [cellRef, cell] of Object.entries(sheet)) {
     if (cellRef.startsWith("!") || !cell || typeof cell !== "object") continue;
-    const cellObj = cell as { f?: unknown; v?: unknown; t?: unknown };
+    const cellObj = cell as { f?: unknown; v?: unknown; t?: unknown; w?: unknown };
     if (
       typeof cellObj.f === "string" &&
       (cellObj.v === undefined || cellObj.v === "" || cellObj.t === "z")
     ) {
       throw new Error(
         `La hoja «Modelo» contiene una fórmula sin valor calculado (${cellRef}). Abre y guarda el archivo en Excel o escribe el valor numérico.`
+      );
+    }
+    if (cellObj.t === "e") {
+      const errLabel = String(cellObj.w ?? cellObj.v ?? "#ERROR");
+      throw new Error(
+        `La hoja «Modelo» contiene un error de Excel en ${cellRef} (${errLabel}). Corrige la fórmula antes de cargar el archivo.`
       );
     }
   }
