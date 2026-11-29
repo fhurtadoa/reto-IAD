@@ -453,7 +453,7 @@ def build_pdf(output_path: str):
 
     story.append(Paragraph("3.2 Vistas disponibles en Explorar resultados", h2_style))
     story.append(Paragraph(
-        "• <b>Objetivos 2D:</b> ubica el Punto Ideal (★), el Nadir aproximado (✕), las soluciones <b>L₁</b>, <b>L₂</b> y <b>L∞</b>, la <b>Frontera Pareto</b> aproximada (haz clic en cualquier punto muestreado para aplicar sus pesos, o desbloquea antes si hay pines 📌 incompatibles), la <b>Zona Factible</b> y las <b>Curvas de Isodistancia</b>.",
+        "• <b>Objetivos 2D:</b> ubica el Punto Ideal (★), el Nadir aproximado (✕), las soluciones <b>L₁</b>, <b>L₂</b> y <b>L∞</b>, la <b>Frontera Pareto</b> aproximada (haz clic en cualquier punto muestreado para aplicar sus pesos, o desbloquea antes si hay pines incompatibles fijados), la <b>Zona Factible</b> y las <b>Curvas de Isodistancia</b>.",
         bullet_style,
     ))
     cap_obj2d = os.path.join(CAP_DIR, "opticompromise-objetivos2d.jpg")

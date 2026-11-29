@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import dynamic from "next/dynamic";
 import {
   Box,
@@ -104,6 +104,23 @@ export default function VisualCanvasRight({
   const [axis3DZ, setAxis3DZ] = useState<number>(2);
   const [showAllVars, setShowAllVars] = useState<boolean>(false);
   const isDark = theme === "dark";
+  const onApplyParetoWeightsRef = useRef(onApplyParetoWeights);
+  onApplyParetoWeightsRef.current = onApplyParetoWeights;
+  const nObjsRawRef = useRef(model.objectives.length);
+  nObjsRawRef.current = model.objectives.length;
+
+  const handlePlotClick = useCallback((event: Readonly<{ points?: Array<{ customdata?: unknown }> }>) => {
+    const callback = onApplyParetoWeightsRef.current;
+    if (!callback) return;
+    const w = event?.points?.[0]?.customdata;
+    if (
+      Array.isArray(w) &&
+      w.length === nObjsRawRef.current &&
+      w.every((val) => typeof val === "number" && Number.isFinite(val))
+    ) {
+      callback(w);
+    }
+  }, []);
 
   const headers = solveResult?.payoff?.headers || model.objectives.map((o) => o.name);
   const nObjs = headers.length;
@@ -543,7 +560,8 @@ export default function VisualCanvasRight({
                   Los tramos conectan muestras. En L₁ puede haber saltos y óptimos alternativos.
                   {partial && " El barrido incluye resultados factibles sin certificado o muestras sin solución."}
                 </p>
-                <Plot data={sensitivity.data} layout={sensitivity.layout}
+                <Plot key={`sensitivity-${stacked ? "sm" : "lg"}`}
+                  data={sensitivity.data} layout={sensitivity.layout}
                   config={sensitivityConfig} useResizeHandler
                   style={{ width: "100%" }} />
               </div>
@@ -551,22 +569,18 @@ export default function VisualCanvasRight({
           })() : <p role="status" className="p-5 text-sm">El barrido de sensibilidad no está disponible para este cálculo.</p>)}
           {effectiveTab === "objectives2d" && chart2D && (
             <Plot
+              key={`objectives2d-${compactPlot ? "sm" : "lg"}`}
               data={chart2D.data}
               layout={chart2D.layout}
               config={plotConfig}
               useResizeHandler
               style={{ width: "100%", height: "clamp(320px, 46vw, 470px)" }}
-              onClick={(event: Readonly<{ points?: Array<{ customdata?: unknown }> }>) => {
-                if (!onApplyParetoWeights) return;
-                const w = event?.points?.[0]?.customdata;
-                if (Array.isArray(w) && w.length === model.objectives.length && w.every((val) => typeof val === "number" && Number.isFinite(val))) {
-                  onApplyParetoWeights(w);
-                }
-              }}
+              onClick={handlePlotClick}
             />
           )}
           {effectiveTab === "objectives3d" && chart3D && (
             <Plot
+              key="objectives3d"
               data={chart3D.data}
               layout={chart3D.layout}
               config={plotConfig}
@@ -576,6 +590,7 @@ export default function VisualCanvasRight({
           )}
           {effectiveTab === "radar" && radar && (
             <Plot
+              key="radar"
               data={radar.data}
               layout={radar.layout}
               config={plotConfig}
@@ -585,6 +600,7 @@ export default function VisualCanvasRight({
           )}
           {effectiveTab === "decision2d" && decision && (
             <Plot
+              key={`decision2d-${compactPlot ? "sm" : "lg"}`}
               data={decision.data}
               layout={decision.layout}
               config={plotConfig}

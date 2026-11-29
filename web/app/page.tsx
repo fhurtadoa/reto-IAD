@@ -404,10 +404,17 @@ export default function OptiCompromiseCockpitPage() {
     setLastValid(prev => (prev ? { ...prev, model: applyPatch(prev.model) } : prev));
   };
 
+  const weightStateRef = useRef(weightState);
+  weightStateRef.current = weightState;
+  const modelRef = useRef(model);
+  modelRef.current = model;
+
   const handleApplyWeightsVector = (nextWeights: number[]) => {
-    if (nextWeights.length !== model.objectives.length) return;
-    const conflictIdx = weightState.fixed.findIndex(
-      (locked, i) => locked && Math.abs(nextWeights[i] - weightState.values[i]) > 1e-3,
+    const liveModel = modelRef.current;
+    const liveWeightState = weightStateRef.current;
+    if (nextWeights.length !== liveModel.objectives.length) return;
+    const conflictIdx = liveWeightState.fixed.findIndex(
+      (locked, i) => locked && Math.abs(nextWeights[i] - liveWeightState.values[i]) > 1e-3,
     );
     if (conflictIdx >= 0) {
       setWeightError("Hay pesos fijados con 📌. Desfíjalos antes de aplicar los pesos de esta muestra de Pareto.");
@@ -416,13 +423,13 @@ export default function OptiCompromiseCockpitPage() {
     const baseState = createWeights(nextWeights);
     const nextState: WeightState = {
       values: baseState.values,
-      fixed: [...weightState.fixed],
+      fixed: [...liveWeightState.fixed],
     };
     setWeightError("");
     presetRequestRef.current++;
     setIsLoadingExercise(false);
     setWeightState(nextState);
-    scheduleSolve(model, nextState, 50);
+    scheduleSolve(liveModel, nextState, 50);
   };
 
   const applyWeights = (next: ReturnType<typeof changeWeight>) => {

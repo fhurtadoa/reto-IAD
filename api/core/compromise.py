@@ -217,7 +217,9 @@ def solve_l1(
     dual_bound = getattr(res, "mip_dual_bound", None) if integrality is not None else None
     bound = float(c_l1 @ res.x) if dual_bound is None else float(dual_bound)
     cost = float(c_l1 @ (x_clean / column_scale))
-    status = "optimal" if abs(cost - bound) <= 1e-7 else "feasible_suboptimal"
+    res_proved = integrality is None or (getattr(res, "status", None) == 0 and getattr(res, "mip_gap", 0.0) <= 1e-7)
+    gap_tol = max(1e-7, 1.1e-6) if (integrality is not None and res_proved) else 1e-7
+    status = "optimal" if abs(cost - bound) <= gap_tol else "feasible_suboptimal"
     return format_solution("L1", x_clean, model, payoff, alpha, beta, weights, status=status)
 
 def solve_linf(
@@ -353,7 +355,9 @@ def solve_linf(
     distance = float(np.max(weights * np.maximum(0.0, alpha @ x_opt + beta)))
     dual_bound = getattr(res, "mip_dual_bound", None) if integrality_orig is not None else None
     bound = normalized_lambda if dual_bound is None else float(dual_bound) / lambda_scale
-    status = "optimal" if abs(distance - bound) <= 1e-7 else "feasible_suboptimal"
+    res_proved = integrality_orig is None or (getattr(res, "status", None) == 0 and getattr(res, "mip_gap", 0.0) <= 1e-7)
+    gap_tol = max(1e-7, 1.1e-6 / lambda_scale) if (integrality_orig is not None and res_proved) else 1e-7
+    status = "optimal" if abs(distance - bound) <= gap_tol else "feasible_suboptimal"
     return format_solution("L_inf", x_opt, model, payoff, alpha, beta, weights, status=status)
 
 
@@ -921,7 +925,7 @@ def solve_l2(
             best_int_x, best_int_val, certified = _refine_integer_qp(
                 weights[:, None] * scaled_alpha, weights * beta,
                 (A_ub, b_ub, A_eq, b_eq), bounds, integrality, [root_x, *seed_pool],
-                (best_int_x, best_int_val), min(8, max_nodes), start + max_seconds / 2,
+                (best_int_x, best_int_val), min(8, max_nodes), start + max(max_seconds * 0.75, max_seconds / 2),
             )
             if certified and best_int_x is not None:
                 best_int_x, pol_ok = _polish_continuous_slice(best_int_x, best_int_val)

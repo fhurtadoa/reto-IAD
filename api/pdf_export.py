@@ -251,7 +251,7 @@ def build_results_pdf(
 
     story += [
         table(["Objetivo", "Métrica", "Valor", "Ideal", "Nadir aprox.", "Desviación", "Brecha ponderada", "Logro"], objective_rows(),
-              [.23, .08, .12, .11, .11, .11, .11, .13]),
+              [.20, .09, .11, .10, .10, .14, .14, .12]),
     ]
     if warnings:
         story.append(paragraph("Gráficas pendientes", "subheading"))
