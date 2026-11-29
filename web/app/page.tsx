@@ -655,7 +655,7 @@ export default function OptiCompromiseCockpitPage() {
               </div>
             )}
           </div>
-          <span className="footer-authors">Fabián Andrés Hurtado Arango · Oscar David Arango Garcia · IAD UNAL</span>
+          <span className="footer-authors">Fabián Andrés Hurtado Arango · Oscar David Arango García · IAD UNAL</span>
         </footer>
       </div>
 

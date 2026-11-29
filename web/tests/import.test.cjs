@@ -191,6 +191,38 @@ test("Excel con fórmulas sin caché, fórmulas evaluadas y validación estricta
     /fórmula sin valor calculado/
   );
 
+  // Fórmula estilo openpyxl sin <v> cacheado (stub t: "z"): nunca debe convertirse en 0 silenciosamente
+  const wsStubUncached = xlsx.utils.aoa_to_sheet([
+    ["Seccion", "Nombre", "Tipo_o_Sentido", "Min_o_RHS", "Max_o_Peso", "x1", "x2"],
+    ["Variable", "x1", "continuous", 0, 10],
+    ["Variable", "x2", "continuous", 0, 10],
+    ["Objetivo", "Z1", "maximize", "", 0.5, { t: "z", f: "38*2" }, 3],
+    ["Objetivo", "Z2", "minimize", "", 0.5, 1, 1],
+    ["Restriccion", "R1", "<=", 5, "", 1, 1],
+  ]);
+  const wbStubUncached = xlsx.utils.book_new();
+  xlsx.utils.book_append_sheet(wbStubUncached, wsStubUncached, "Modelo");
+  await assert.rejects(
+    () => importModelFromFile(fileFromBuffer(xlsx.write(wbStubUncached, { type: "buffer", bookType: "xlsx" }), "stub_uncached.xlsx")),
+    /fórmula sin valor calculado \(F4\)/
+  );
+
+  // Fórmula cacheada cuyo resultado real es 0 sí debe aceptarse normalmente
+  const wsCachedZero = xlsx.utils.aoa_to_sheet([
+    ["Seccion", "Nombre", "Tipo_o_Sentido", "Min_o_RHS", "Max_o_Peso", "x1", "x2"],
+    ["Variable", "x1", "continuous", 0, 10],
+    ["Variable", "x2", "continuous", 0, 10],
+    ["Objetivo", "Z1", "maximize", "", 0.5, { t: "n", f: "1-1", v: 0 }, 3],
+    ["Objetivo", "Z2", "minimize", "", 0.5, 1, 1],
+    ["Restriccion", "R1", "<=", 5, "", 1, 1],
+  ]);
+  const wbCachedZero = xlsx.utils.book_new();
+  xlsx.utils.book_append_sheet(wbCachedZero, wsCachedZero, "Modelo");
+  const parsedCachedZero = await importModelFromFile(
+    fileFromBuffer(xlsx.write(wbCachedZero, { type: "buffer", bookType: "xlsx" }), "cached_zero.xlsx")
+  );
+  assert.equal(parsedCachedZero.model.objectives[0].coefficients[0], 0);
+
   const wsCached = xlsx.utils.aoa_to_sheet([
     ["Seccion", "Nombre", "Tipo_o_Sentido", "Min_o_RHS", "Max_o_Peso", "x1", "x2"],
     ["Variable", "x1", "continuous", 0, 10],

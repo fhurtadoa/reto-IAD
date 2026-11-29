@@ -8,7 +8,7 @@
 
 ## Autores
 - **Fabián Andrés Hurtado Arango** — `fhurtadoa@unal.edu.co`
-- **Oscar David Arango Garcia** — `oarangog@unal.edu.co`
+- **Oscar David Arango García** — `oarangog@unal.edu.co`
 
 ---
 

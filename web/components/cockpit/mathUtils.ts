@@ -331,7 +331,7 @@ export function parseAlgebraicModel(
 
   rawLines.forEach(({ line: rawLine, lineNo }) => {
     let line = rawLine;
-    const saPrefix = line.match(/^(?:s\.a\.?|sujeto\s+a:?|restricciones:?)(?:\s+(.*))?$/i);
+    const saPrefix = line.match(/^(?:s\.a\.?|sujeto\s+a:?|s\.t\.?|subject\s+to:?|restricciones:?)(?:\s+(.*))?$/i);
     if (saPrefix) {
       inConstraints = true;
       const remainder = (saPrefix[1] ?? "").trim();
@@ -347,6 +347,21 @@ export function parseAlgebraicModel(
       if (!mObjNamed && !mObjDirect) {
         errors.push(`Línea ${lineNo}: formato de objetivo inválido. Ejemplo: "Max Z1 = 1000*x1 + 3000*x2".`);
         return;
+      }
+
+      if (mObjNamed) {
+        let depth = 0;
+        for (const ch of mObjNamed[2]) {
+          if (ch === "(") depth += 1;
+          else if (ch === ")") {
+            depth -= 1;
+            if (depth < 0) break;
+          }
+        }
+        if (depth !== 0) {
+          errors.push(`Línea ${lineNo}: paréntesis sin cerrar en el nombre del objetivo.`);
+          return;
+        }
       }
 
       const rawSense = mObjNamed ? mObjNamed[1] : mObjDirect![1];
@@ -367,8 +382,14 @@ export function parseAlgebraicModel(
       return;
     }
 
-    // Restricción (soporta variables y constantes en ambos lados: lhs op rhs)
+    // Restricción (soporta etiqueta opcional "Nombre:", s.t. y variables/constantes en ambos lados)
     inConstraints = true;
+    let constraintLabel: string | undefined;
+    const mLabel = line.match(/^([^:=<>≤≥]+?)\s*:\s*(.+)$/);
+    if (mLabel && /(?:<=|>=|==|=|≤|≥)/.test(mLabel[2])) {
+      constraintLabel = mLabel[1].trim() || undefined;
+      line = mLabel[2].trim();
+    }
     const mCon = line.replace(/≤/g, "<=").replace(/≥/g, ">=").match(/^(.+?)\s*(<=|>=|==|=)\s*(.+)$/);
     if (!mCon) {
       errors.push(
@@ -386,6 +407,10 @@ export function parseAlgebraicModel(
     for (const [v, val] of Object.entries(rhsParsed.coeffsMap)) {
       netCoeffs[v] = (netCoeffs[v] || 0) - val;
     }
+    if (!Object.values(netCoeffs).some((c) => Math.abs(c) > 0)) {
+      errors.push(`Línea ${lineNo}: la restricción "${line}" debe incluir al menos una variable de decisión.`);
+      return;
+    }
     const netRhs = rhsParsed.constant - lhsParsed.constant;
     if (![netRhs, ...Object.values(netCoeffs)].every(Number.isFinite)) {
       errors.push(`Línea ${lineNo}: la restricción supera el rango numérico al agrupar términos.`);
@@ -393,7 +418,7 @@ export function parseAlgebraicModel(
     }
     const existingName = existingModel.constraints[parsedConstraints.length]?.name;
     parsedConstraints.push({
-      name: existingName || `Restricción ${parsedConstraints.length + 1}`,
+      name: constraintLabel || existingName || `Restricción ${parsedConstraints.length + 1}`,
       sense,
       rhs: netRhs,
       coeffsMap: netCoeffs,
@@ -1211,7 +1236,7 @@ export async function importModelFromFile(file: File): Promise<{ model: ModelDef
   const xlsxMod = await import("xlsx");
   const XLSX = xlsxMod.default ?? xlsxMod;
   try {
-    wb = XLSX.read(buf, { type: "array" });
+    wb = XLSX.read(buf, { type: "array", cellFormula: true, sheetStubs: true });
   } catch {
     throw new Error("No se pudo leer el libro Excel. Guarda el ejercicio como .xlsx y vuelve a cargarlo.");
   }
@@ -1221,8 +1246,11 @@ export async function importModelFromFile(file: File): Promise<{ model: ModelDef
   const sheet = wb.Sheets[sheetName];
   for (const [cellRef, cell] of Object.entries(sheet)) {
     if (cellRef.startsWith("!") || !cell || typeof cell !== "object") continue;
-    const cellObj = cell as { f?: unknown; v?: unknown };
-    if (typeof cellObj.f === "string" && cellObj.v === undefined) {
+    const cellObj = cell as { f?: unknown; v?: unknown; t?: unknown };
+    if (
+      typeof cellObj.f === "string" &&
+      (cellObj.v === undefined || cellObj.v === "" || cellObj.t === "z")
+    ) {
       throw new Error(
         `La hoja «Modelo» contiene una fórmula sin valor calculado (${cellRef}). Abre y guarda el archivo en Excel o escribe el valor numérico.`
       );

@@ -19,7 +19,7 @@ export default function TopBar({ theme, onToggleTheme }: TopBarProps) {
           </div>
           <div className="leading-tight min-w-0">
             <p className="text-sm font-bold tracking-tight">OptiCompromise</p>
-            <p className="text-xs text-slate-600 dark:text-slate-300 truncate">
+            <p className="text-xs text-slate-600 dark:text-slate-300 leading-snug sm:truncate">
               Programación de Compromiso Multiobjetivo · UNAL
             </p>
           </div>

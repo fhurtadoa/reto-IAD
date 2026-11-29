@@ -433,7 +433,7 @@ export default function ControlPanelLeft({
       {weightError && <p role="alert" className="workspace-feedback text-rose-800 dark:text-rose-300">{weightError}</p>}
       {/* Encabezado del Modelo */}
       <div className="rounded-sm border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 space-y-2 border-l-4 border-l-[#E11D48]">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <input
             id="model-name-input"
             name="model-name"
@@ -443,13 +443,13 @@ export default function ControlPanelLeft({
             onChange={(e) => onMetadataChange({ name: e.target.value })}
             aria-label="Nombre del problema"
             placeholder="Nombre del problema"
-            className="w-full text-sm font-bold bg-transparent text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#E11D48] rounded-sm px-1 -ml-1"
+            className="w-full min-w-0 text-sm font-bold bg-transparent text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#E11D48] rounded-sm px-1 -ml-1"
           />
           <button
             type="button"
             onClick={onManualSolve}
             disabled={isLoadingExercise || (!algebraicDirty && (isCalculating || Boolean(validationError)))}
-            className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-bold bg-[#E11D48] hover:bg-[#BE123C] text-white disabled:opacity-50 transition-colors"
+            className="shrink-0 self-start sm:self-auto inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-bold bg-[#E11D48] hover:bg-[#BE123C] text-white disabled:opacity-50 transition-colors"
           >
             <Play className="w-3.5 h-3.5 fill-current" />
             <span>Resolver</span>

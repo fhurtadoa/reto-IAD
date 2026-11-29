@@ -115,6 +115,69 @@ class TestEdgeCases(unittest.TestCase):
         for pt in pts:
             self.assertAlmostEqual(pt.variables["x2"], round(pt.variables["x2"]), places=5)
 
+    def test_simultaneous_ideal_with_roundoff_residual_resolves_to_100pct(self):
+        # Caso LP-126 de auditoría: ideal simultáneo en (10.6, -2.8) con residuo numérico ~1e-14 en pagos.
+        model = ModelDefinition.model_validate({
+            "name": "LP126IdealSimultaneo",
+            "variables": [
+                {"name": "x1", "var_type": "continuous", "lower_bound": 10.6, "upper_bound": 12.0},
+                {"name": "x2", "var_type": "continuous", "lower_bound": -5.0, "upper_bound": 5.0},
+            ],
+            "objectives": [
+                {"name": "Z1", "sense": "maximize", "coefficients": [-0.7, 0.0]},
+                {"name": "Z2", "sense": "minimize", "coefficients": [0.1, 0.0]},
+                {"name": "Z3", "sense": "maximize", "coefficients": [-0.1, 0.0]},
+            ],
+            "constraints": [
+                {"name": "Igualdad", "coefficients": [2.0, -1.0], "sense": "==", "rhs": 24.0},
+            ],
+            "weights": [0.4, 0.3, 0.3],
+        })
+        payoff = compute_payoff_matrix(model)
+        self.assertEqual(payoff.status, "optimal")
+        solutions, _ = solve_all_metrics(model, payoff, weights=model.weights)
+        for metric_name in ("L1", "L2", "L_inf"):
+            sol = solutions[metric_name]
+            self.assertEqual(sol.status, "optimal")
+            self.assertAlmostEqual(sol.variables["x1"], 10.6, places=6)
+            self.assertAlmostEqual(sol.aggregate_distance, 0.0, places=6)
+            for pct in sol.achievement_pct:
+                self.assertAlmostEqual(pct, 100.0, places=4)
+
+    def test_unbounded_mip_reported_as_unbounded_not_infeasible(self):
+        from fastapi.testclient import TestClient
+        from index import app
+
+        resp = TestClient(app).post("/api/solve", json={
+            "name": "MIPNoAcotado",
+            "variables": [
+                {"name": "x1", "var_type": "continuous", "lower_bound": 0.0, "upper_bound": None},
+                {"name": "x2", "var_type": "integer", "lower_bound": 0.0, "upper_bound": None},
+                {"name": "x3", "var_type": "binary", "lower_bound": 0.0, "upper_bound": 1.0},
+            ],
+            "objectives": [
+                {"name": "Z1", "sense": "maximize", "coefficients": [3.0, 2.0, 4.0]},
+                {"name": "Z2", "sense": "minimize", "coefficients": [1.0, 1.0, 1.0]},
+            ],
+            "constraints": [
+                {"name": "Piso", "coefficients": [1.0, 0.0, 0.0], "sense": ">=", "rhs": 0.0},
+            ],
+        })
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn("no acotado", resp.json()["detail"].lower())
+
+    def test_mip_pareto_deterministic_with_fixed_seed(self):
+        import json
+        from pathlib import Path
+
+        mip_path = Path(__file__).resolve().parents[2] / "examples" / "03_mip_produccion.json"
+        model = ModelDefinition.model_validate(json.loads(mip_path.read_text(encoding="utf-8")))
+        payoff = compute_payoff_matrix(model)
+        pts_a = compute_pareto_frontier(model, payoff, num_samples=21)
+        pts_b = compute_pareto_frontier(model, payoff, num_samples=21)
+        self.assertEqual(len(pts_a), len(pts_b))
+        self.assertEqual([p.model_dump() for p in pts_a], [p.model_dump() for p in pts_b])
+
 
 if __name__ == "__main__":
     unittest.main()

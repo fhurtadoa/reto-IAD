@@ -237,6 +237,19 @@ def compute_payoff_matrix(model: ModelDefinition) -> PayoffMatrixData:
         )
 
         if not res.success or res.x is None:
+            msg_low = str(res.message).lower()
+            if "infeasible" in msg_low and "unbounded" in msg_low:
+                probe = solve_linprog_precise(
+                    np.zeros(n_vars, dtype=float),
+                    A_ub=A_ub,
+                    b_ub=b_ub,
+                    A_eq=A_eq,
+                    b_eq=b_eq,
+                    bounds=bounds,
+                    integrality=integrality,
+                )
+                kind = "unbounded" if probe.success else "infeasible"
+                return _payoff_error(headers, f"error: {kind} en objetivo {obj.name}")
             return _payoff_error(headers, f"error: {res.message} en objetivo {obj.name}")
 
         x_opt = clean_solution_vector(res.x, bounds, integrality)
@@ -359,7 +372,7 @@ def compute_payoff_matrix(model: ModelDefinition) -> PayoffMatrixData:
             magnitude = float(np.max(payoff_vectors[:, :len(coefficients)] @ coefficients))
         if not np.isfinite(z_ideal) or not np.isfinite(z_anti) or not np.isfinite(scale) or not np.isfinite(magnitude):
             return _payoff_error(headers, f"error: numerical overflow evaluating objective {obj.name}")
-        roundoff = 16 * np.finfo(float).eps * magnitude
+        roundoff = 1e-10 * magnitude
         source = "payoff"
         if scale <= roundoff:
             degenerate_objectives.append(i)
@@ -377,7 +390,7 @@ def compute_payoff_matrix(model: ModelDefinition) -> PayoffMatrixData:
                 if not np.isfinite(z_worst) or not np.isfinite(worst_magnitude) or not np.isfinite(span):
                     return _payoff_error(headers, f"error: numerical overflow evaluating objective {obj.name}")
                 scale = max(0.0, span)
-                if scale > max(roundoff, 16 * np.finfo(float).eps * worst_magnitude):
+                if scale > max(roundoff, 1e-10 * worst_magnitude):
                     source = "feasible_range"
                 else:
                     scale, source = 1.0, "constant"

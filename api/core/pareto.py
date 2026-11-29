@@ -169,7 +169,7 @@ def compute_pareto_frontier(
                     w,
                     x0=x0_seed,
                     max_nodes=80,
-                    max_seconds=0.05,
+                    max_seconds=2.0,
                 )
             else:
                 sol_l2 = solve_l2(model, payoff, alpha, beta, w, x0=x0_seed)

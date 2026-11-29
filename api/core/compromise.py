@@ -799,6 +799,22 @@ def solve_l2(
             return MetricSolution(metric="L2", variables={}, objectives=[], normalized_distances=[],
                                   achievement_pct=[], aggregate_distance=0.0,
                                   status="error: la solución L2 no cumple el modelo original")
+        # Limpiar ruido numérico residual de SLSQP cercano a cero o a las cotas si preserva factibilidad
+        base_val = float(np.sum((weights * (alpha @ x + beta)) ** 2))
+        for j, (lb, ub) in enumerate(bounds_orig):
+            if integrality is not None and integrality[j] == 1:
+                continue
+            for target in (lb, ub, 0.0):
+                if target is None or x[j] == target or abs(x[j] - target) >= 1e-11:
+                    continue
+                cand = x.copy()
+                cand[j] = target
+                if (
+                    is_feasible(cand, A_ub_orig, b_ub, A_eq_orig, b_eq, bounds_orig, integrality, tol=1e-9)
+                    and float(np.sum((weights * (alpha @ cand + beta)) ** 2)) <= base_val + 1e-12
+                ):
+                    x = cand
+                    break
         return format_solution("L2", x, model, payoff, alpha, beta, weights,
                                status="optimal" if certified else "feasible_suboptimal")
 

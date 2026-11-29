@@ -161,6 +161,12 @@ test("parseAlgebraicModel admite fracciones lineales, símbolos ·/×, s.a. en l
 
   assert.equal(parseAlgebraicModel("Max Z1 = 1/x\nMin Z2 = y", model).ok, false);
   assert.equal(parseAlgebraicModel("Max Z1 = 1/0*x\nMin Z2 = y", model).ok, false);
+  assert.equal(parseAlgebraicModel("Max Z1 (Utilidad = x\nMin Z2 = y", model).ok, false);
+  assert.equal(parseAlgebraicModel("Max Z1 = x\nMin Z2 = y\ns.a.\n5 <= 10", model).ok, false);
+
+  const labeled = parseAlgebraicModel("Max Z1 = x\nMin Z2 = y\ns.t.\nCapacidad: x + y <= 10", model);
+  assert.equal(labeled.ok, true, labeled.errors.join(" "));
+  assert.equal(labeled.constraints[0].name, "Capacidad");
 });
 
 test("importModelFromFile rechaza JSON y CSV y conserva == al importar Excel (.xlsx)", async () => {

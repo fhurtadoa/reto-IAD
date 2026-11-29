@@ -546,6 +546,13 @@ export default function VisualCanvasRight({
               config={plotConfig}
               useResizeHandler
               style={{ width: "100%", height: "clamp(320px, 46vw, 470px)" }}
+              onClick={(event: Readonly<{ points?: Array<{ customdata?: unknown }> }>) => {
+                if (!onApplyParetoWeights) return;
+                const w = event?.points?.[0]?.customdata;
+                if (Array.isArray(w) && w.length === model.objectives.length && w.every((val) => typeof val === "number" && Number.isFinite(val))) {
+                  onApplyParetoWeights(w);
+                }
+              }}
             />
           )}
           {effectiveTab === "objectives3d" && chart3D && (

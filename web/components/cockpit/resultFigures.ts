@@ -191,9 +191,10 @@ export function objectivePlot2D(model: ModelDefinition, solveResult: SolveRespon
           opacity: isMixedInt ? 0.88 : 0.65,
         },
         hoverinfo: "text",
+        customdata: pts.map((p) => p.weights),
         hovertext: pts.map((p) => {
           const wStr = p.weights.map((w, idx) => `w${idx + 1}=${(w * 100).toFixed(2)}%`).join(", ");
-          return `<b>Muestra Pareto (${grp.key === "L_inf" ? "L∞" : grp.key})</b><br>Pesos: ${wStr}<br>${headers[safeAxisX]}: ${fmtNum(p.objectives[safeAxisX])}<br>${headers[safeAxisY]}: ${fmtNum(p.objectives[safeAxisY])}`;
+          return `<b>Muestra Pareto (${grp.key === "L_inf" ? "L∞" : grp.key})</b><br>Pesos: ${wStr}<br>${headers[safeAxisX]}: ${fmtNum(p.objectives[safeAxisX])}<br>${headers[safeAxisY]}: ${fmtNum(p.objectives[safeAxisY])}<br><i>Clic para aplicar estos pesos</i>`;
         }),
       });
     });
@@ -516,6 +517,10 @@ export function decisionPlot(model: ModelDefinition, solveResult: SolveResponse,
     });
   }
 
+  const decMinX = poly && poly.x.length ? Math.min(...poly.x) : 0;
+  const decSpanX = poly && poly.x.length ? Math.max(1e-6, Math.max(...poly.x) - decMinX) : 1;
+  const decSpanY = poly && poly.y.length ? Math.max(1e-6, Math.max(...poly.y) - Math.min(...poly.y)) : 1;
+
   // Óptimos independientes
   const variableKeys = [v0, v1];
   const indSols = (solveResult.payoff.independent_solutions ?? []).flatMap((values, index) =>
@@ -528,14 +533,12 @@ export function decisionPlot(model: ModelDefinition, solveResult: SolveResponse,
       type: "scatter",
       name: "Óptimos Individuales",
       text: indSols.map(({ index: idx }) => `x*(Z${idx + 1})`),
-      textposition: "bottom left",
+      textposition: indSols.map(({ values }) => (values[v0] - decMinX) < 0.12 * decSpanX ? "bottom right" : "bottom left"),
       textfont: { color: SEMANTIC_COLORS.ideal, size: 10 },
       marker: { symbol: "star-open", size: 11, color: SEMANTIC_COLORS.ideal, line: { width: 2 } },
     });
   }
 
-  const decSpanX = poly && poly.x.length ? Math.max(1e-6, Math.max(...poly.x) - Math.min(...poly.x)) : 1;
-  const decSpanY = poly && poly.y.length ? Math.max(1e-6, Math.max(...poly.y) - Math.min(...poly.y)) : 1;
   const decMetricDefs = [
     { key: "L1", label: "L₁", color: SEMANTIC_COLORS.L1, symbol: "square", pos: "top right" },
     { key: "L2", label: "L₂", color: l2Color, symbol: "circle", pos: "bottom right" },
@@ -565,6 +568,17 @@ export function decisionPlot(model: ModelDefinition, solveResult: SolveResponse,
       })
       .map((o) => o.label);
 
+    // Evita que la etiqueta izquierda cruce los ticks del eje Y cuando la solución cae sobre el borde izquierdo
+    let textPos = m.pos;
+    if ((sx - decMinX) < 0.12 * decSpanX && textPos.includes("left")) {
+      const otherAbove = decMetricDefs.some((other) => {
+        if (other.key === m.key) return false;
+        const os = solveResult.solutions[other.key];
+        return os?.variables && Math.abs(os.variables[v0] - sx) < 0.12 * decSpanX && os.variables[v1] > sy;
+      });
+      textPos = otherAbove ? "bottom right" : "top right";
+    }
+
     traces.push({
       x: [sx],
       y: [sy],
@@ -572,7 +586,7 @@ export function decisionPlot(model: ModelDefinition, solveResult: SolveResponse,
       type: "scatter",
       name: `Solución ${m.label}`,
       text: dupEarlier ? undefined : [`${coLocated.join(" = ")} (${fmtNum(sx, 1)}, ${fmtNum(sy, 1)})`],
-      textposition: m.pos,
+      textposition: textPos,
       cliponaxis: false,
       textfont: { color: m.color, size: 11 },
       marker: { symbol: m.symbol, size: 13, color: m.color, line: { color: "#FFFFFF", width: 1.5 } },

@@ -307,7 +307,7 @@ def build_pdf(output_path: str):
     meta_rows = [
         [Paragraph("<b>Asignatura</b>", td_bold), Paragraph("Introducción al Análisis de Decisiones (IAD) — Sede Medellín", td_style)],
         [Paragraph("<b>Docente / Apoyo</b>", td_bold), Paragraph("Patricia Jaramillo Álvarez, PhD  |  Jaime Andrés Díaz Guerra, MSc", td_style)],
-        [Paragraph("<b>Autores</b>", td_bold), Paragraph("Fabián Andrés Hurtado Arango · Oscar David Arango Garcia", td_style)],
+        [Paragraph("<b>Autores</b>", td_bold), Paragraph("Fabián Andrés Hurtado Arango · Oscar David Arango García", td_style)],
         [Paragraph("<b>Alcance</b>", td_bold), Paragraph("Modelos lineales y enteros mixtos (MIP) con 2 o más objetivos, restricciones ≤, ≥, = y pesos interactivos", td_style)],
     ]
     t_meta = Table(meta_rows, colWidths=[115, 401])
@@ -373,7 +373,7 @@ def build_pdf(output_path: str):
     story.append(Paragraph(
         "<b>1. Cabecera y tema claro/oscuro:</b> Muestra el título del ejercicio, la descripción, la fuente académica, el conteo de variables/objetivos/restricciones y el botón de la esquina derecha para alternar entre tema claro y oscuro.<br/>"
         "<b>2. Pestañas de trabajo:</b> Cambian entre <b>Formular</b> (crear, editar o cargar el modelo), <b>Ver método</b> (matriz de pagos y normalización) y <b>Explorar resultados</b> (pesos, gráficas y exportaciones).<br/>"
-        "<b>3. Píldora de estado:</b> Indica en tiempo real si el modelo actual está <b>Óptimo</b>, <b>Factible</b>, <b>Borrador sin aplicar</b> (en Modo Algebraico) o si requiere corregir un <b>Error</b>.<br/>"
+        "<b>3. Píldora de estado:</b> Indica en tiempo real si el modelo actual está <b>Óptimo</b>, <b>Factible</b>, <b>Infactible</b>, <b>No acotado</b>, <b>Borrador sin aplicar</b> (en Modo Algebraico) o si requiere corregir un <b>Error</b>.<br/>"
         "<b>4. Botones de salida:</b> Permiten copiar las tablas al portapapeles (<b>Copiar para informe</b>), descargar el libro completo (<b>Excel (.xlsx)</b>) o generar el reporte paginado (<b>PDF</b>).<br/>"
         "<b>5. Panel Preferencias:</b> Controla los pesos <i>wᵢ</i> (Σ<i>wᵢ</i> = 1) mediante deslizadores o entrada numérica, con botones <b>Fijar peso</b> e <b>Igualar pesos</b>.<br/>"
         "<b>6. Lienzo interactivo y vistas:</b> Cambia entre <b>Objetivos 2D</b>, <b>Sensibilidad de pesos</b>, <b>Región Factible (2D)</b>, <b>Espacio 3D</b> y <b>Radar (% Logro)</b>, con botón de descarga <b>PNG</b> y casillas para activar o ocultar capas.<br/>"
@@ -397,7 +397,7 @@ def build_pdf(output_path: str):
     story.append(Paragraph("2.2 Opción B — Formular en Modo Tabla", h2_style))
     story.append(Paragraph(
         "1. Entra a la pestaña <b>Formular</b> y pulsa <b>Nuevo modelo</b> (o edita el ejercicio cargado).<br/>"
-        "2. En <b>Variables</b>, define nombre (ej. <font face='DejaVuMono'>x1</font>), tipo (<b>Continua</b>, <b>Entera</b> o <b>Binaria</b>) y cotas <b>Mín</b> y <b>Máx</b> (deja Máx vacío si no tiene límite superior).<br/>"
+        "2. En <b>Variables</b>, define nombre (ej. <font face='DejaVuMono'>x1</font>), tipo (<b>Continua</b>, <b>Entera</b> o <b>Binaria</b>) y cotas <b>Mín</b> y <b>Máx</b> (dejar Mín o Máx vacío indica cota libre −∞ / +∞).<br/>"
         "3. En <b>Funciones Objetivo</b>, define 2 o más criterios, elige <b>Max</b> o <b>Min</b> y escribe los coeficientes de cada variable.<br/>"
         "4. En <b>Restricciones Lineales</b>, agrega las restricciones con operador <b>≤</b>, <b>≥</b> o <b>=</b> y su lado derecho.<br/>"
         "5. Revisa las ecuaciones generadas en la <b>Vista Previa Matemática (LaTeX / KaTeX)</b> y pulsa el botón rojo <b>Resolver</b>.",
@@ -416,8 +416,8 @@ def build_pdf(output_path: str):
     ))
     story.append(Paragraph(
         "• <b>Objetivos:</b> una línea por objetivo, p. ej. <font face='DejaVuMono'>Max Z1 (Utilidad) = 1000*x1 + 3000*x2</font> o <font face='DejaVuMono'>Min Z2 (Costo) = x1 + 1/2*x2</font> (escribe fracciones como <font face='DejaVuMono'>1/2*x2</font> sin paréntesis y sin constantes sueltas en objetivos).<br/>"
-        "• <b>Restricciones:</b> escribe <font face='DejaVuMono'>s.a.</font> (o <font face='DejaVuMono'>sujeto a:</font>) seguido de una restricción por línea con <font face='DejaVuMono'>&lt;=</font>, <font face='DejaVuMono'>&gt;=</font>, <font face='DejaVuMono'>=</font>, <font face='DejaVuMono'>==</font> o <font face='DejaVuMono'>≤</font>/<font face='DejaVuMono'>≥</font> (admite coma decimal y variables en ambos lados, ej. <font face='DejaVuMono'>2x1 &lt;= x2 + 10</font>).<br/>"
-        "• <b>Aplicar cambios:</b> al editar el texto aparece <b>Borrador sin aplicar</b>. Pulsa el botón rojo <b>Aplicar Ecuaciones y Resolver</b> para validar y resolver (o <b>Descartar borrador</b>). Si requieres variables ℤ/{0,1} o cotas distintas, ajústalas en <b>Modo Tabla</b>.",
+        "• <b>Restricciones:</b> escribe <font face='DejaVuMono'>s.a.</font> (o <font face='DejaVuMono'>sujeto a:</font> / <font face='DejaVuMono'>s.t.</font>) seguido de una restricción por línea con <font face='DejaVuMono'>&lt;=</font>, <font face='DejaVuMono'>&gt;=</font>, <font face='DejaVuMono'>=</font>, <font face='DejaVuMono'>==</font> o <font face='DejaVuMono'>≤</font>/<font face='DejaVuMono'>≥</font> (admite coma decimal, etiqueta opcional <font face='DejaVuMono'>Nombre:</font> y variables en ambos lados, ej. <font face='DejaVuMono'>2x1 &lt;= x2 + 10</font>).<br/>"
+        "• <b>Aplicar cambios:</b> al editar aparece <b>Borrador sin aplicar</b> (bloqueando temporalmente carga, modelo nuevo y ejemplos). Pulsa <b>Aplicar Ecuaciones y Resolver</b> —o cambia a <b>Explorar resultados</b>/<b>Ver método</b> si el borrador es válido— para resolver (o <b>Descartar borrador</b>). Si requieres variables ℤ/{0,1} o cotas distintas, ajústalas en <b>Modo Tabla</b>.",
         bullet_style,
     ))
     cap_alg = os.path.join(CAP_DIR, "opticompromise-algebraico.jpg")
@@ -515,7 +515,7 @@ def build_pdf(output_path: str):
     story.append(KeepTogether(trid_block))
 
     story.append(Paragraph(
-        "• <b>Tablas numéricas:</b> debajo del gráfico muestra la <b>Comparación de soluciones</b> (valores Zᵢ, % Logro y distancia Dₚ) y los <b>Valores óptimos por variable</b>.",
+        "• <b>Tablas numéricas:</b> debajo del gráfico muestra la <b>Comparación de soluciones</b> (valores Zᵢ, % Logro y distancia Dₚ) y los <b>Valores de las variables</b>.",
         bullet_style,
     ))
     cap_tabs = os.path.join(CAP_DIR, "opticompromise-tablas.jpg")
@@ -526,7 +526,7 @@ def build_pdf(output_path: str):
     story.append(PageBreak())
     story.append(Paragraph("3.3 Entender el cálculo en Ver método", h2_style))
     story.append(Paragraph(
-        "La pestaña <b>Ver método</b> presenta la <b>Matriz de Pagos</b> (<i>q × q</i>), donde cada fila corresponde a optimizar un objetivo individual por separado. La diagonal conforma el <b>Punto Ideal (Z*)</b> y el peor valor por columna define el <b>Nadir aproximado</b>. Debajo muestra la normalización por rango (con opción de ver la matriz de desviaciones Dᵢ) y la comparación entre L₁, L₂ y L∞.",
+        "La pestaña <b>Ver método</b> presenta la <b>Matriz de Pagos</b> (<i>q × q</i>), donde cada fila corresponde a optimizar un objetivo individual por separado. La diagonal conforma el <b>Punto Ideal (Z*)</b> y el peor valor por columna define el <b>Nadir aproximado</b>. Debajo muestra la normalización por rango (si el rango de pagos es degenerado o casi cero, usa automáticamente el rango factible alternativo o marca el criterio como constante), la matriz normalizada de desviaciones Dᵢ y la comparación entre L₁, L₂ y L∞.",
         body_style,
     ))
     cap_method = os.path.join(CAP_DIR, "opticompromise-metodo.jpg")
@@ -614,7 +614,7 @@ def build_pdf(output_path: str):
         Paragraph("Figura 13: Aproximación discreta de Pareto en Producción Mixta MIP (variables continuas, enteras y binarias).", cap_style),
     ]))
     story.append(Paragraph(
-        "<b>Modelos biobjetivo de mayor escala — Transporte y Papel (Taller 3):</b> Los ejercicios <i>Transporte · Taller 3</i> (minimizar costo vs riesgo global) y <i>Papel · Taller 3 (n = 6)</i> (minimizar costo vs maximizar calidad) cuentan ambos con 12 variables y 7 restricciones, y siguen el mismo flujo en <b>Explorar resultados</b> (Objetivos 2D, Sensibilidad de pesos y tabla de las 12 variables en la sección 6.2).",
+        "<b>Modelos biobjetivo de mayor escala — Transporte y Producción de papel:</b> Los ejercicios precargados <i>Transporte · Taller 3</i> (minimizar costo vs riesgo global) y <i>Producción de papel · Taller IAD</i> (minimizar costo vs maximizar calidad) cuentan ambos con 12 variables y 7 restricciones, y siguen el mismo flujo en <b>Explorar resultados</b> (Objetivos 2D, Sensibilidad de pesos y tabla de las 12 variables).",
         body_style,
     ))
 
@@ -629,20 +629,18 @@ def build_pdf(output_path: str):
     for filename, name in [
         ("01_celdas_fotovoltaicas.json", "Celdas · Clase 15"),
         ("02_problema_transporte.json", "Transporte · Taller 3"),
-        ("06_produccion_papel.json", "Papel · Taller 3 (n = 6)"),
+        ("06_produccion_papel.json", "Producción de papel · Taller IAD"),
         ("04_triobjetivo_3d.json", "Sostenibilidad 3D"),
         ("03_mip_produccion.json", "Producción mixta"),
         ("05_flota_vehiculos.json", "Flota eléctrica"),
     ]:
         with open(os.path.join(EXAMPLES_DIR, filename), encoding="utf-8") as file:
             model = ModelDefinition.model_validate_json(file.read())
-        if filename == "06_produccion_papel.json":
-            model.constraints[3].rhs = 83
-            model.weights = [0.56, 0.44]
         payoff = compute_payoff_matrix(model)
         solutions, weights = solve_all_metrics(model, payoff, model.weights)
+        w_label = "(1/3, 1/3, 1/3)" if len(weights) == 3 and all(abs(w - 1 / 3) < 1e-3 for w in weights) else values(weights)
         row = [
-            Paragraph(f"<b>{name}</b><br/>w = {values(weights)}", td_style),
+            Paragraph(f"<b>{name}</b><br/>w = {w_label}", td_style),
             Paragraph(f"{values(payoff.ideal_point)}<br/>{values(payoff.anti_ideal_point)}", td_style),
         ]
         for sol in solutions.values():
@@ -668,7 +666,7 @@ def build_pdf(output_path: str):
         ("Matriz de Pagos (Payoff Matrix)", "Tabla cuadrada q×q cuya fila k contiene los valores de todos los objetivos evaluados en el óptimo individual x*(k) del k-ésimo objetivo."),
         ("Punto Ideal (Z*)", "Vector formado por el mejor desempeño individual de cada objetivo (diagonal de la matriz de pagos). Es inalcanzable simultáneamente cuando hay conflicto."),
         ("Nadir aproximado (Z_peor)", "Peor valor observado por columna en la matriz de pagos. El nadir teórico toma los peores valores entre las soluciones eficientes; el anti-ideal los toma sobre toda la región factible."),
-        ("Normalización por Rango", "Cociente entre la brecha al ideal y el rango de referencia R_i para comparar objetivos con distintas unidades y escalas."),
+        ("Normalización por Rango", "Cociente entre la brecha al ideal y el rango de referencia R_i (de pagos o rango factible alternativo cuando el de pagos es nulo) para comparar objetivos con distintas unidades y escalas."),
         ("Grado de Logro (Z'_i)", "Porcentaje de satisfacción respecto al ideal: Z'_i(x) = 100 · (1 − D_i(x)) %. Vale 100 % en el ideal y 0 % en el nadir aproximado cuando el rango es positivo."),
         ("Métrica L₁ (Manhattan)", "Suma de brechas ponderadas ∑ w_i D_i(x). Permite compensación directa entre criterios."),
         ("Métrica L₂ (Euclidiana)", "Raíz de la suma de cuadrados de las brechas ponderadas √(∑ (w_i D_i(x))²)."),
