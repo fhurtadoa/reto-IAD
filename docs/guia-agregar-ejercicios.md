@@ -21,7 +21,7 @@ Escribe los coeficientes numéricos que correspondan a las unidades del modelo. 
 
 1. Guarda el libro `.xlsx` y pulsa **Cargar ejercicio**. La aplicación lee la hoja **Modelo**.
 2. Si aparece un error, corrige el campo indicado en la hoja e importa de nuevo. En **Formular**, revisa sentidos, cotas, coeficientes y la vista matemática.
-3. Pulsa **Resolver**. En **Ver método**, comprueba que la matriz de pagos tenga un óptimo individual por criterio. Para ver la formulación de L∞, abre **Ver restricciones minimax con los datos del modelo**. En **Explorar resultados**, revisa los valores de las variables frente a demandas y capacidades. Un estado infactible indica que no se pueden cumplir todas las condiciones a la vez. Un estado no acotado indica que un objetivo puede mejorar indefinidamente.
+3. Pulsa **Resolver**. En **Ver método**, comprueba que la matriz de pagos tenga un óptimo individual por criterio, revisa las desviaciones en **Consultar matriz de pagos normalizada** y compara las métricas $L_1$, $L_2$ y $L_\infty$. En **Explorar resultados**, revisa los valores de las variables frente a demandas y capacidades. Un estado infactible indica que no se pueden cumplir todas las condiciones a la vez. Un estado no acotado indica que un objetivo puede mejorar indefinidamente.
 4. Conserva la plantilla diligenciada para reabrir el ejercicio en otra sesión. El Excel de resultados también incluye la hoja **Modelo**.
 
 ## 3. Incorporarlo al repositorio de ejercicios

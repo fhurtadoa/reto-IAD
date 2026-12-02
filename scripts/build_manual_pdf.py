@@ -373,7 +373,7 @@ def build_pdf(output_path: str):
     story.append(Paragraph(
         "<b>1. Cabecera y tema claro/oscuro:</b> Muestra el título del ejercicio, la descripción, la fuente académica, el conteo de variables/objetivos/restricciones y el botón de la esquina derecha para alternar entre tema claro y oscuro.<br/>"
         "<b>2. Pestañas de trabajo:</b> Cambian entre <b>Formular</b> (crear, editar o cargar el modelo), <b>Ver método</b> (matriz de pagos y normalización) y <b>Explorar resultados</b> (pesos, gráficas y exportaciones).<br/>"
-        "<b>3. Píldora de estado:</b> Indica en tiempo real si el modelo actual está <b>Óptimo</b>, <b>Factible</b>, <b>Infactible</b>, <b>No acotado</b>, <b>Borrador sin aplicar</b> (en Modo Algebraico) o si requiere corregir un <b>Error</b>.<br/>"
+        "<b>3. Píldora de estado:</b> Indica en tiempo real si el modelo actual está <b>Óptimo</b>, <b>Resultado parcial</b> (cuando alguna métrica queda como <i>Factible sin certificado</i>), <b>Infactible</b>, <b>No acotado</b>, <b>Borrador sin aplicar</b> (en Modo Algebraico) o si requiere corregir un <b>Error</b>.<br/>"
         "<b>4. Botones de salida:</b> Permiten copiar las tablas al portapapeles (<b>Copiar para informe</b>), descargar el libro completo (<b>Excel (.xlsx)</b>) o generar el reporte paginado (<b>PDF</b>).<br/>"
         "<b>5. Panel Preferencias:</b> Controla los pesos <i>wᵢ</i> (Σ<i>wᵢ</i> = 1) mediante deslizadores o entrada numérica, con botones <b>Fijar peso</b> e <b>Igualar pesos</b>.<br/>"
         "<b>6. Lienzo interactivo y vistas:</b> Cambia entre <b>Objetivos 2D</b>, <b>Sensibilidad de pesos</b>, <b>Región Factible (2D)</b>, <b>Espacio 3D</b> y <b>Radar (% Logro)</b>, con botón de descarga <b>PNG</b> y casillas para activar o ocultar capas.<br/>"
@@ -417,7 +417,7 @@ def build_pdf(output_path: str):
     story.append(Paragraph(
         "• <b>Objetivos:</b> una línea por objetivo, p. ej. <font face='DejaVuMono'>Max Z1 (Utilidad) = 1000*x1 + 3000*x2</font> o <font face='DejaVuMono'>Min Z2 (Costo) = x1 + 1/2*x2</font> (escribe fracciones como <font face='DejaVuMono'>1/2*x2</font> sin paréntesis y sin constantes sueltas en objetivos).<br/>"
         "• <b>Restricciones:</b> escribe <font face='DejaVuMono'>s.a.</font> (o <font face='DejaVuMono'>sujeto a:</font> / <font face='DejaVuMono'>s.t.</font>) seguido de una restricción por línea con <font face='DejaVuMono'>&lt;=</font>, <font face='DejaVuMono'>&gt;=</font>, <font face='DejaVuMono'>=</font>, <font face='DejaVuMono'>==</font> o <font face='DejaVuMono'>≤</font>/<font face='DejaVuMono'>≥</font> (admite coma decimal, etiqueta opcional <font face='DejaVuMono'>Nombre:</font> y variables en ambos lados, ej. <font face='DejaVuMono'>2x1 &lt;= x2 + 10</font>).<br/>"
-        "• <b>Aplicar cambios:</b> al editar aparece <b>Borrador sin aplicar</b> (bloqueando temporalmente carga, modelo nuevo y ejemplos). Pulsa <b>Aplicar Ecuaciones y Resolver</b> —o cambia a <b>Explorar resultados</b>/<b>Ver método</b> si el borrador es válido— para resolver (o <b>Descartar borrador</b>). Si requieres variables ℤ/{0,1} o cotas distintas, ajústalas en <b>Modo Tabla</b>.",
+        "• <b>Aplicar cambios:</b> al editar aparece <b>Borrador sin aplicar</b> (bloqueando temporalmente carga, modelo nuevo y ejemplos). Pulsa <b>Aplicar Ecuaciones y Resolver</b> —que abre directamente <b>Explorar resultados</b> si el modelo es válido— o cambia a <b>Ver método</b> / <b>Explorar resultados</b> (o usa <b>Descartar borrador</b>). Las variables nuevas conservan nombres previos o por defecto y orden de aparición; si requieres variables ℤ/{0,1} o cotas distintas, ajústalas en <b>Modo Tabla</b>.",
         bullet_style,
     ))
     cap_alg = os.path.join(CAP_DIR, "opticompromise-algebraico.jpg")
@@ -442,7 +442,7 @@ def build_pdf(output_path: str):
 
     story.append(Paragraph("3.1 Ajustar preferencias (Pesos Σw = 1)", h2_style))
     story.append(Paragraph(
-        "En el panel izquierdo de <b>Explorar resultados</b> mueve el deslizador o escribe directamente el peso de cada objetivo (admite punto o coma decimal). Pulsa <b>Fijar peso</b> para bloquear un valor mientras ajustas los demás; los pesos libres se reescalan automáticamente para conservar suma <b>1.000</b>. El botón <b>Igualar pesos</b> reparte <i>1/q</i> entre todos los objetivos (si hay pines incompatibles fijados, te pedirá desbloquearlos antes).",
+        "En el panel izquierdo de <b>Explorar resultados</b> mueve el deslizador o escribe directamente el peso de cada objetivo (admite punto o coma decimal). Pulsa <b>Fijar peso</b> para bloquear un valor mientras ajustas los demás; los pesos libres se reescalan automáticamente para conservar suma <b>1.000</b>. El botón <b>Igualar pesos</b> reparte <i>1/q</i> entre todos los objetivos (si hay pines incompatibles fijados, te pedirá desbloquearlos antes). En modelos de 4 o más objetivos aparece <b>Semilla de la frontera</b> para fijar y reproducir el muestreo de Pareto sin cambiar los compromisos de un vector de pesos dado.",
         body_style,
     ))
 
@@ -590,7 +590,7 @@ def build_pdf(output_path: str):
 
     story.append(Paragraph("6.1 Casos precargados y flujo guiado", h2_style))
     story.append(Paragraph(
-        "<b>Caso base — Planificación de Celdas Fotovoltaicas:</b> Decide cuántas unidades fabricar de dos tipos de celdas (<i>x₁, x₂</i>) para maximizar la utilidad económica (1000<i>x₁</i> + 3000<i>x₂</i>) y minimizar contaminantes (<i>x₁</i> + 2<i>x₂</i>), sujeto a capacidad de ensamble (<i>x₁</i> + <i>x₂</i> ≤ 400) e ingreso mínimo (1000<i>x₁</i> + 3000<i>x₂</i> ≥ 300.000). Al resolver con pesos iguales (0.5, 0.5), la app traza la región factible (Figura 11, der.) y ubica sobre el espacio de objetivos (izq.) el Ideal (800k, 200), el Nadir (300k, 600) y tres compromisos distintos: <b>L₁</b> elige el vértice (0, 200), <b>L₂</b> suaviza en (0, 198.4) y <b>L∞</b> iguala el logro de ambos criterios en 54.55 % en (0, 190.9).",
+        "<b>Caso base — Planificación de Celdas Fotovoltaicas:</b> Decide cuántas unidades fabricar de dos tipos de celdas (<i>x₁, x₂</i> con cotas 0 ≤ <i>x₁</i> ≤ 300 y 0 ≤ <i>x₂</i> ≤ 200) para maximizar la utilidad económica (1000<i>x₁</i> + 3000<i>x₂</i>) y minimizar contaminantes (<i>x₁</i> + 2<i>x₂</i>), sujeto a capacidad de ensamble (<i>x₁</i> + <i>x₂</i> ≤ 400) e ingreso mínimo (1000<i>x₁</i> + 3000<i>x₂</i> ≥ 300.000). Al resolver con pesos iguales (0.5, 0.5), la app traza la región factible (Figura 11, der.) y ubica sobre el espacio de objetivos (izq.) el Ideal (800k, 200), el Nadir (300k, 600) y tres compromisos distintos: <b>L₁</b> elige el vértice (0, 200), <b>L₂</b> suaviza en (0, 198.4) y <b>L∞</b> iguala el logro de ambos criterios en 54.55 % en (0, 190.9).",
         body_style,
     ))
 
