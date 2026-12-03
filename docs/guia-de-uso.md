@@ -23,7 +23,7 @@
 - **PDF (.pdf)** presenta la identificación, la formulación matemática, las tablas de resultados y las gráficas con sus leyendas.
 - Ambos incluyen la proyección 2D con Pareto e isodistancias cuando aplican, la región de decisiones si hay dos variables, la sensibilidad si hay dos objetivos, y las vistas 3D y radar a partir de tres objetivos. Las gráficas se incluyen aunque no hayas abierto sus pestañas. La aplicación y el informe identifican las imágenes que no se pudieron generar.
 
-Al recargar, el navegador conserva la última sección activa. En el pie de página están los manuales, el selector **Ejemplos** con los casos precargados del curso y la autoría del proyecto. Si un archivo o ejemplo falla al cargar, la alerta conserva el modelo y la sección abiertos.
+Al abrir o recargar la aplicación, esta inicia limpia en la sección **Formular** con el mensaje de bienvenida. En el pie de página están los manuales, el selector **Ejemplos** con los casos precargados del curso y la autoría del proyecto. Si un archivo o ejemplo falla al cargar, la alerta conserva el modelo y la sección abiertos.
 
 | Concepto | Lectura |
 |---|---|

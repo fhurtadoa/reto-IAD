@@ -86,11 +86,14 @@ test("Excel fija el dominio binario y conserva las cotas continuas y enteras", a
 
 test("el informe del portapapeles mantiene texto literal y escapa una vez al generar HTML", () => {
   const { markdown, html } = buildNumericReport(model, result);
-  assert.match(markdown, /^# A < B & C > D/);
-  assert.match(markdown, /A < B/);
+  assert.match(markdown, /^# A \\< B & C \\> D/);
+  assert.match(markdown, /A \\< B/);
   assert.doesNotMatch(markdown, /&(lt|gt|amp);/);
   assert.match(html, /<h1>A &lt; B &amp; C &gt; D<\/h1>/);
   assert.doesNotMatch(html, /&amp;lt;|Infinity|NaN/);
+  const xssReport = buildNumericReport({ ...model, name: "<script>alert(1)</script>" }, result);
+  assert.match(xssReport.markdown, /^# \\<script\\>alert\(1\)\\<\/script\\>/);
+  assert.doesNotMatch(xssReport.html, /<script>/);
   assert.match(markdown, /—/);
   assert.equal(fmtNum(Infinity), "—");
   assert.equal(fmtNum(0.000000123, 6), (0.000000123).toLocaleString("es-CO", {

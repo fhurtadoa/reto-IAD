@@ -55,7 +55,7 @@ export function buildNumericReport(model: ModelDefinition, result: SolveResponse
   ];
   const oneLine = (value: string) => value.replace(/\s+/g, " ").trim();
   const escapeHtml = (value: string) => escapeMarkup(oneLine(value));
-  const escapeMarkdown = (value: string) => oneLine(value).replace(/[\\|`*_\[\]~]/g, "\\$&");
+  const escapeMarkdown = (value: string) => oneLine(value).replace(/[\\|`*_\[\]~<>]/g, "\\$&");
   const markdownRow = (row: string[]) => `| ${row.map(escapeMarkdown).join(" | ")} |`;
   const title = model.name || "Modelo sin título";
   const markdown = [

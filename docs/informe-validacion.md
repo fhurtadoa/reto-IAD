@@ -10,8 +10,8 @@
 El motor de cálculo y el flujo completo de **OptiCompromise** fueron validados frente a:
 1. **Los dos casos mínimos exigidos por la Opción 4** (un problema lineal biobjetivo del curso con soluciones verificadas y un problema con 2 objetivos y $\ge 4$ variables).
 2. **Cuatro casos adicionales del catálogo del curso y extensiones MIP / 3D / 4 objetivos**, sumando los **6 ejercicios precargados** en la aplicación.
-3. **Un caso nuevo formulado desde cero en producción** (mixto de 3 objetivos, 4 variables y restricciones $\le$, $\ge$, $=$) contrastado con solución independiente.
-4. **La suite automatizada ejecutable desde raíz** (`python3 tests/run_all.py`: 74 pruebas Python de motor/validación/exportación y 21 pruebas Node de importación/reportes/pesos).
+3. **Un caso nuevo formulado desde cero en producción** (continuo de 3 objetivos, 4 variables y restricciones $\le$, $\ge$, $=$) contrastado con solución independiente.
+4. **La suite automatizada ejecutable desde raíz** (`python3 tests/run_all.py`: 74 pruebas Python de motor/validación/exportación y 22 pruebas Node de importación/reportes/pesos).
 
 ---
 
@@ -54,7 +54,7 @@ Cotejo entre los resultados devueltos por `POST /api/solve` sobre la matriz de p
 | **Producción de papel** ([`06_produccion_papel.json`](../examples/06_produccion_papel.json)) | $12$ cont., $2$ obj., $7$ rest. | $(0{,}50,\; 0{,}50)$ | $(27\,994{,}26;\; 30\,321{,}42)$ / $(43\,058{,}86;\; 16\,438{,}36)$ | $Z=(29\,127{,}87;\; 18\,073{,}87)$ · $D=0{,}4787$ | $Z=(35\,181{,}22;\; 23\,520{,}05)$ · $D=0{,}3419$ | $Z=(35\,279{,}13;\; 23\,607{,}92)$ · $D=0{,}2418$ |
 | **Sostenibilidad 3D** ([`04_triobjetivo_3d.json`](../examples/04_triobjetivo_3d.json)) | $3$ obj. | $(0{,}3333,\; 0{,}3333,\; 0{,}3334)$ | $(260{,}00;\; 0{,}00;\; 300{,}00)$ / $(0{,}00;\; 280{,}00;\; 0{,}00)$ | $Z=(100{,}00;\; 100{,}00;\; 300{,}00)$ · $D=0{,}3241$ | $Z=(140{,}00;\; 120{,}00;\; 260{,}00)$ · $D=0{,}2146$ | $Z=(151{,}66;\; 116{,}67;\; 175{,}03)$ · $D=0{,}1389$ |
 | **Producción mixta (MIP)** ([`03_mip_produccion.json`](../examples/03_mip_produccion.json)) | Cont. + $\mathbb{Z}$ + $\{0,1\}$, $2$ obj. | $(0{,}60,\; 0{,}40)$ | $(1\,350{,}00;\; 230{,}00)$ / $(750{,}00;\; 380{,}00)$ | $Z=(1\,350{,}00;\; 380{,}00)$ · $D=0{,}4000$ | $Z=(1\,165{,}38;\; 333{,}85)$ · $D=0{,}3328$ | $Z=(1\,110{,}00;\; 320{,}00)$ · $D=0{,}2400$ |
-| **Flota eléctrica** ([`05_flota_vehiculos.json`](../examples/05_flota_vehiculos.json)) | MIP, $4$ obj., `pareto_seed=42` | $(0{,}30,\; 0{,}25,\; 0{,}25,\; 0{,}20)$ | $(2\,128\,255{,}81;\; 31\,500{,}00;\; 966{,}67;\; 487{,}97)$ / $(2\,350\,000{,}00;\; 24\,565{,}12;\; 1\,375{,}35;\; 475{,}00)$ | $Z=(2\,340\,594{,}06;\; 26\,405{,}94;\; 979{,}21;\; 487{,}97)$ · $D=0{,}4786$ | $Z=(2\,254\,763{,}43;\; 27\,466{,}06;\; 1\,230{,}04;\; 486{,}24)$ · $D=0{,}2777$ | $Z=(2\,246\,591{,}74;\; 27\,058{,}96;\; 1\,228{,}38;\; 486{,}43)$ · $D=0{,}1601$ |
+| **Flota eléctrica** ([`05_flota_vehiculos.json`](../examples/05_flota_vehiculos.json)) | Continuo ($6$ var.), $4$ obj., `pareto_seed=42` | $(0{,}30,\; 0{,}25,\; 0{,}25,\; 0{,}20)$ | $(2\,128\,255{,}81;\; 31\,500{,}00;\; 966{,}67;\; 487{,}97)$ / $(2\,350\,000{,}00;\; 24\,565{,}12;\; 1\,375{,}35;\; 475{,}00)$ | $Z=(2\,340\,594{,}06;\; 26\,405{,}94;\; 979{,}21;\; 487{,}97)$ · $D=0{,}4786$ | $Z=(2\,254\,763{,}43;\; 27\,466{,}06;\; 1\,230{,}04;\; 486{,}24)$ · $D=0{,}2777$ | $Z=(2\,246\,591{,}74;\; 27\,058{,}96;\; 1\,228{,}38;\; 486{,}43)$ · $D=0{,}1601$ |
 
 ---
 
@@ -81,4 +81,4 @@ python3 tests/run_all.py
 
 Cobertura automatizada incluida en [`tests/`](../tests/README.md):
 - **Backend (`api/tests/`, 14 módulos / 74 pruebas):** validación de Celdas y Transporte, modelos IAD originales, sensibilidad, triobjetivo, estabilidad numérica y casos borde (rangos nulos, cotas abiertas, pesos cero, modelos infactibles y no acotados), regresiones de auditoría, catálogo `.json`/`.xlsx`, exportación Excel y PDF.
-- **Frontend (`web/tests/`, 3 módulos / 21 pruebas):** importación estricta de `.xlsx` (fórmulas cacheadas, rechazo de fórmulas sin caché o con `#DIV/0!`, round-trip de los 6 casos, dominios binarios/enteros), parser algebraico, reescalado de pesos con pines `📌`, portapapeles HTML/Markdown y construcción de trazas de gráficos.
+- **Frontend (`web/tests/`, 3 módulos / 22 pruebas):** importación estricta de `.xlsx` (fórmulas cacheadas, rechazo de fórmulas sin caché o con `#DIV/0!`, round-trip de los 6 casos, dominios binarios/enteros), parser algebraico, reescalado de pesos con pines `📌`, portapapeles HTML/Markdown y construcción de trazas de gráficos.

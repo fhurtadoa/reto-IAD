@@ -71,8 +71,8 @@ def table(headers, rows, fractions):
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
         ("TOPPADDING", (0, 0), (-1, -1), 6),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-        ("LEFTPADDING", (0, 0), (-1, -1), 8),
-        ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+        ("LEFTPADDING", (0, 0), (-1, -1), 6),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 6),
     ]))
     return grid
 
@@ -251,7 +251,7 @@ def build_results_pdf(
 
     story += [
         table(["Objetivo", "Métrica", "Valor", "Ideal", "Nadir aprox.", "Desviación", "Brecha ponderada", "Logro"], objective_rows(),
-              [.20, .09, .11, .10, .10, .14, .14, .12]),
+              [.18, .075, .12, .12, .12, .135, .135, .115]),
     ]
     if warnings:
         story.append(paragraph("Gráficas pendientes", "subheading"))

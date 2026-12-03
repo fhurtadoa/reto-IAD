@@ -59,7 +59,7 @@ Si el rango de la matriz de pagos $|Z_i^* - Z_{\text{peor},i}|$ es nulo o numér
 - Para $q = 2$ objetivos: barrido determinista uniforme de 21 vectores de pesos en $[0, 1]$, reutilizando las evaluaciones de sensibilidad cuando aplican.
 - Para $q = 3$ objetivos: malla simplex determinista ($10$ pasos en continuo; $6$ pasos con enteros/binarios).
 - Para $q \ge 4$ objetivos: combina vértices puros, centro equitativo $1/q$ y muestreo Dirichlet reproducible mediante `numpy.random.default_rng(model.pareto_seed)` (configurable desde el panel *Preferencias* cuando $q > 3$ y desde la hoja `Modelo`).
-- En todos los casos se combinan puntos de $L_1$, $L_2$ y $L_\infty$, se filtran soluciones dominadas (`is_dominated`) y se deduplica por cercanía normalizada (`1e-5`). En modelos MIP, los cálculos de Pareto utilizan presupuestos fijos de nodos y holgura temporal suficiente (`max_nodes = 40`, `max_seconds = 12.0`) para garantizar reproducibilidad exacta ante variación de carga del servidor.
+- En todos los casos se combinan puntos de $L_1$, $L_2$ y $L_\infty$, se filtran soluciones dominadas (`is_dominated`) y se deduplica por cercanía normalizada (`1e-5`). En modelos MIP, los cálculos de Pareto utilizan presupuestos fijos de nodos y holgura temporal por punto (`max_nodes = 40`, `max_seconds = 12.0`) para favorecer la reproducibilidad; en despliegues *serverless* con límite HTTP de `60 s` por solicitud, instancias combinatorias grandes o ráfagas concurrentes pueden requerir reducir los puntos de frontera o ejecutar el motor en entorno local.
 
 ---
 

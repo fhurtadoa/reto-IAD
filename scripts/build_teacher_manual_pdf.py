@@ -310,7 +310,7 @@ def build_teacher_pdf(output_path: str):
             Paragraph("Identificador único (igual a su columna)", td_style),
             Paragraph("<font face='DejaVuMono'>continuous</font>, <font face='DejaVuMono'>integer</font> o <font face='DejaVuMono'>binary</font>", td_style),
             Paragraph("Cota inferior. Vacío = <font face='DejaVuMono'>0</font>. Sin límite = <font face='DejaVuMono'>-inf</font>", td_style),
-            Paragraph("Cota sup. Vacío = <font face='DejaVuMono'>+inf</font> (o <font face='DejaVuMono'>1</font> si binaria; fija <font face='DejaVuMono'>[1,1]</font>)", td_style),
+            Paragraph("Cota sup. Vacío = <font face='DejaVuMono'>+inf</font> (o <font face='DejaVuMono'>1</font> si binaria)", td_style),
             Paragraph("Vacías", td_style),
         ],
         [
@@ -346,7 +346,7 @@ def build_teacher_pdf(output_path: str):
         "<font face='DejaVuMono'>&gt;=</font> (<font face='DejaVuMono'>≥</font>), <font face='DejaVuMono'>==</font> (<font face='DejaVuMono'>=</font>). "
         "<i>En Excel usa <font face='DejaVuMono'>==</font> o <font face='DejaVuMono'>'= </font> para evitar que Excel interprete una fórmula.</i><br/>"
         "• <b>Cotas infinitas y binarias:</b> Acepta <font face='DejaVuMono'>-inf</font>, <font face='DejaVuMono'>+inf</font>, <font face='DejaVuMono'>inf</font>, "
-        "<font face='DejaVuMono'>-∞</font>, <font face='DejaVuMono'>+∞</font>. En variables binarias puedes dejar <font face='DejaVuMono'>[0, 1]</font> o fijar <font face='DejaVuMono'>[1, 1]</font> / <font face='DejaVuMono'>[0, 0]</font>.<br/>"
+        "<font face='DejaVuMono'>-∞</font>, <font face='DejaVuMono'>+∞</font>. Al importar, las variables binarias toman el dominio <font face='DejaVuMono'>[0, 1]</font>; para fijar una en <font face='DejaVuMono'>0</font> o <font face='DejaVuMono'>1</font>, agrega una restricción de igualdad (<font face='DejaVuMono'>=</font>).<br/>"
         "• <b>Pesos (<font face='DejaVuMono'>Max_o_Peso</font>):</b> O se dejan <b>todos vacíos</b> (pesos iguales <i>1/q</i>), o se completan todos con suma igual a <b>1.00</b> (±0.001).",
         bullet_style,
     ))
