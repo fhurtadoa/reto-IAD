@@ -72,6 +72,7 @@ interface VisualCanvasRightProps {
   solverMessage: string;
   theme: ThemeMode;
   onApplyParetoWeights?: (weights: number[]) => void;
+  onGoToFormular?: () => void;
 }
 
 type ChartTab = "objectives2d" | "objectives3d" | "radar" | "decision2d" | "sensitivity";
@@ -88,6 +89,7 @@ export default function VisualCanvasRight({
   solverMessage,
   theme,
   onApplyParetoWeights,
+  onGoToFormular,
 }: VisualCanvasRightProps) {
   const [chartTab, setChartTab] = useState<ChartTab>("objectives2d");
   const [pngError, setPngError] = useState<string>("");
@@ -286,11 +288,34 @@ export default function VisualCanvasRight({
   }
 
   if (!solveResult) {
+    if (solverStatus === "calculating") {
+      return (
+        <main className="workspace-output min-w-0 flex items-center justify-center py-16">
+          <div className="flex flex-col items-center gap-3 text-slate-500">
+            <Loader2 className="w-7 h-7 animate-spin text-[#E11D48]" />
+            <span className="text-xs font-mono">Conectando con motor FastAPI (HiGHS / SLSQP)...</span>
+          </div>
+        </main>
+      );
+    }
     return (
-      <main className="workspace-output min-w-0 flex items-center justify-center py-16">
-        <div className="flex flex-col items-center gap-3 text-slate-500">
-          <Loader2 className="w-7 h-7 animate-spin text-[#E11D48]" />
-          <span className="text-xs font-mono">Conectando con motor FastAPI (HiGHS / SLSQP)...</span>
+      <main className="workspace-output min-w-0 flex items-start justify-center py-8">
+        <div className="max-w-lg w-full rounded-sm border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-3 shadow-sm">
+          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+            Todavía no hay resultados calculados
+          </h2>
+          <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+            Formula un modelo desde cero en <strong>Formular</strong> (Modo Tabla o Modo Algebraico), carga un archivo oficial <span className="font-mono">.xlsx</span> con <strong>Cargar ejercicio</strong> o abre uno de los 6 casos precargados desde <strong>Ejemplos</strong> en la barra inferior.
+          </p>
+          {onGoToFormular && (
+            <button
+              type="button"
+              onClick={onGoToFormular}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-bold bg-[#E11D48] hover:bg-[#BE123C] text-white transition-colors"
+            >
+              Ir a Formular
+            </button>
+          )}
         </div>
       </main>
     );

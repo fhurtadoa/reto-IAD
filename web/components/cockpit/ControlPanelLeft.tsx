@@ -591,6 +591,11 @@ export default function ControlPanelLeft({
                 <p className="section-cue">Define qué cantidades decidir y sus límites posibles.</p>
                 {openSections.vars && (
                 <div className="space-y-1.5">
+                  {model.variables.length === 0 ? (
+                    <p className="text-xs text-slate-500 dark:text-slate-400 px-1.5 py-2 rounded-sm bg-slate-50 dark:bg-slate-800/40 border border-dashed border-slate-200 dark:border-slate-700/70">
+                      Sin variables definidas. Pulsa <strong>+ Añadir</strong> para crear la primera variable de decisión.
+                    </p>
+                  ) : (
                   <div className="grid grid-cols-[1.8fr_1.1fr_0.75fr_0.75fr_24px] gap-1.5 px-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                     <span>Variable (Descripción)</span>
                     <span>Tipo</span>
@@ -598,6 +603,7 @@ export default function ControlPanelLeft({
                     <span className="text-right">Máx</span>
                     <span />
                   </div>
+                  )}
                   {model.variables.map((v, idx) => (
                     <div
                       key={idx}
@@ -700,6 +706,11 @@ export default function ControlPanelLeft({
                 <p className="section-cue">Indica qué deseas maximizar o minimizar y cuánto aporta cada variable.</p>
                 {openSections.objs && (
                 <div className="space-y-2">
+                  {model.objectives.length === 0 && (
+                    <p className="text-xs text-slate-500 dark:text-slate-400 px-2 py-2 rounded-sm bg-slate-50 dark:bg-slate-800/40 border border-dashed border-slate-200 dark:border-slate-700/70">
+                      Sin funciones objetivo. Pulsa <strong>+ Añadir</strong> para agregar al menos 2 criterios (Max o Min).
+                    </p>
+                  )}
                   {model.objectives.map((obj, oIdx) => (
                     <div
                       key={oIdx}
@@ -904,6 +915,7 @@ export default function ControlPanelLeft({
                   aria-invalid={algebraicErrors.length > 0}
                   aria-describedby={algebraicErrors.length > 0 ? "algebraic-feedback" : undefined}
                   spellCheck={false}
+                  placeholder={"Ejemplo:\nMax Z1 (Utilidad) = 1000*x1 + 3000*x2\nMin Z2 (Costo) = x1 + 2*x2\ns.a.\nx1 + x2 <= 400"}
                   className="w-full font-mono text-xs p-2.5 rounded-sm border bg-slate-50 dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#E11D48]"
                 />
                 {algebraicDirty && (
@@ -955,10 +967,16 @@ export default function ControlPanelLeft({
                 {algebraicDirty ? "Esta vista muestra el modelo aplicado. El borrador está en el editor."
                   : "Comprueba las ecuaciones y dominios que recibe el motor."}
               </p>
-              <KatexBlock
-                latex={latexPreview}
-                className="text-xs text-slate-800 dark:text-slate-200"
-              />
+              {latexPreview ? (
+                <KatexBlock
+                  latex={latexPreview}
+                  className="text-xs text-slate-800 dark:text-slate-200"
+                />
+              ) : (
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Agrega al menos una variable y dos objetivos para visualizar la formulación matemática.
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -983,10 +1001,11 @@ export default function ControlPanelLeft({
               </span>
             )}
           </div>
-          <button type="button" className="workspace-button" disabled={isLoadingExercise} onClick={onEqualizeWeights}>Igualar pesos</button>
+          <button type="button" className="workspace-button" disabled={isLoadingExercise || model.objectives.length < 2} onClick={onEqualizeWeights}>Igualar pesos</button>
         </div>
         <p id="weight-help" className="text-xs text-slate-600 dark:text-slate-300">
-          {freeCount === 0 ? "Todos los pesos están fijados. Desbloquea un peso con 📌."
+          {model.objectives.length < 2 ? "Define al menos 2 objetivos en Formular para ajustar las ponderaciones."
+            : freeCount === 0 ? "Todos los pesos están fijados. Desbloquea un peso con 📌."
             : freeCount === 1 ? "El único peso libre completa la suma de 1. Desbloquea otro para ajustarlo."
             : remainingWeight <= 0 ? "Los pesos fijados ya suman 1. Desbloquea alguno para ajustar los demás."
             : "Fija con 📌 los valores que quieras conservar. Los demás se ajustan para sumar 1."}

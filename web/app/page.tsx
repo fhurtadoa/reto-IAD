@@ -12,7 +12,6 @@ import {
   SolverStatus,
   ThemeMode,
   BLANK_MODEL,
-  FALLBACK_CELDAS_MODEL,
 } from "../components/cockpit/types";
 import { hasFeasibleSolution, importModelFromFile, parseAlgebraicModel } from "../components/cockpit/mathUtils";
 import SectionHeading from "../components/cockpit/SectionHeading";
@@ -87,8 +86,8 @@ export default function OptiCompromiseCockpitPage() {
   const [examplesError, setExamplesError] = useState("");
   const examplesMenuRef = useRef<HTMLDivElement>(null);
   const [modelKey, setModelKey] = useState<number>(0);
-  const [model, setModel] = useState<ModelDefinition>(FALLBACK_CELDAS_MODEL);
-  const [weightState, setWeightState] = useState(() => createWeights(FALLBACK_CELDAS_MODEL.weights ?? [0.5, 0.5]));
+  const [model, setModel] = useState<ModelDefinition>(BLANK_MODEL);
+  const [weightState, setWeightState] = useState(() => createWeights(BLANK_MODEL.weights ?? []));
   const [weightError, setWeightError] = useState("");
   const weights = weightState.values;
   const [completed, setCompleted] = useState<{
@@ -98,11 +97,6 @@ export default function OptiCompromiseCockpitPage() {
   } | null>(null);
   const [lastValid, setLastValid] = useState<{ model: ModelDefinition; weights: WeightState } | null>(null);
   const [workspace, setWorkspace] = useState<Workspace>("model");
-  useEffect(() => {
-    let saved: string | null = null;
-    try { saved = window.localStorage.getItem(WORKSPACE_STORAGE); } catch { /* Storage may be disabled. */ }
-    if (saved === "method" || saved === "results") setWorkspace(saved);
-  }, []);
 
   const navigationRevision = useRef(0);
   const navigate = useCallback((next: Workspace) => {
@@ -289,17 +283,28 @@ export default function OptiCompromiseCockpitPage() {
     void executeSolve(definition, preferences);
   }, [executeSolve]);
 
-  useEffect(() => {
+  const resetToBlank = useCallback(() => {
+    cancelPending();
+    presetRequestRef.current++;
     setIsLoadingExercise(false);
-    openExercise(FALLBACK_CELDAS_MODEL, createWeights(FALLBACK_CELDAS_MODEL.weights ?? [0.5, 0.5]));
-  }, [openExercise]);
+    setModel(BLANK_MODEL);
+    setWeightState(createWeights(BLANK_MODEL.weights ?? []));
+    setModelKey((key) => key + 1);
+    setCompleted(null);
+    setLastValid(null);
+    setValidationError(null);
+    setModelFailed(false);
+    setSolverStatus("idle");
+    setSolverMessage("");
+    setWeightError("");
+    setAlgebraicDraft(null);
+    setAlgebraicErrors([]);
+    setLoadError("");
+  }, [cancelPending]);
 
   const handleNewBlankModel = () => {
     if (hasAlgebraicDraft) return;
-    presetRequestRef.current++;
-    setIsLoadingExercise(false);
-    setLoadError("");
-    openExercise(BLANK_MODEL, createWeights(BLANK_MODEL.weights ?? [0.5, 0.5]));
+    resetToBlank();
     navigate("model");
   };
 
@@ -532,6 +537,16 @@ export default function OptiCompromiseCockpitPage() {
 
   const section = workspaces.find(([id]) => id === workspace);
 
+  const showWelcome =
+    workspace === "model" &&
+    !completed &&
+    solverStatus === "idle" &&
+    !validationError &&
+    model.variables.length === 0 &&
+    model.objectives.length === 0 &&
+    model.constraints.length === 0 &&
+    !hasAlgebraicDraft;
+
   return (
     <div className="min-h-screen flex flex-col bg-[#F3F4F8] dark:bg-[#111524] text-slate-900 dark:text-slate-100">
       <TopBar
@@ -590,6 +605,30 @@ export default function OptiCompromiseCockpitPage() {
           {workspace === "model" && !validationError && ["error", "infeasible", "unbounded"].includes(solverStatus) && (
             <p className="workspace-feedback mb-4 text-rose-800 dark:text-rose-300" role="alert">{solverMessage}</p>
           )}
+          {showWelcome && (
+            <section
+              aria-label="Bienvenida"
+              className="mb-4 rounded-sm border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 border-l-4 border-l-[#E11D48] space-y-2 shadow-sm"
+            >
+              <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                Bienvenido a OptiCompromise
+              </h2>
+              <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                Este espacio inicia en blanco para que ingreses tu propio problema multiobjetivo (L₁, L₂ y L∞). Puedes empezar de tres maneras:
+              </p>
+              <ul className="list-disc pl-5 text-xs leading-relaxed text-slate-700 dark:text-slate-200 space-y-1">
+                <li>
+                  <strong>Formular desde cero:</strong> agrega variables, funciones objetivo y restricciones en <strong>Modo Tabla</strong> (<span className="font-mono">+ Añadir</span>) o cambia a <strong>Modo Algebraico</strong> para escribir las ecuaciones directamente.
+                </li>
+                <li>
+                  <strong>Subir un ejercicio otorgado:</strong> pulsa <strong>Cargar ejercicio</strong> debajo para importar un libro oficial <span className="font-mono">.xlsx</span> (o descarga la plantilla base con <strong>Obtener plantilla (.xlsx)</strong>).
+                </li>
+                <li>
+                  <strong>Abrir un caso precargado:</strong> haz clic en <strong>Ejemplos</strong> en la barra inferior (pie de página) para explorar cualquiera de los 6 modelos del curso.
+                </li>
+              </ul>
+            </section>
+          )}
           <div className="workspace-body">
             <ControlPanelLeft
               model={model}
@@ -630,6 +669,7 @@ export default function OptiCompromiseCockpitPage() {
               solverMessage={solverMessage}
               theme={theme}
               onApplyParetoWeights={handleApplyWeightsVector}
+              onGoToFormular={() => navigate("model")}
             />
           </div>
         </>}

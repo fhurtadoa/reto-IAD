@@ -103,21 +103,13 @@ export type SolverStatus = "idle" | "calculating" | "partial" | "optimal" | "inf
 export type ThemeMode = "dark" | "light";
 
 export const BLANK_MODEL: ModelDefinition = {
-  name: "Nuevo Modelo Multiobjetivo",
-  description: "Modelo editable desde cero para formular variables, objetivos y restricciones.",
-  variables: [
-    { name: "x1 (Alternativa A)", var_type: "continuous", lower_bound: 0, upper_bound: 100 },
-    { name: "x2 (Alternativa B)", var_type: "continuous", lower_bound: 0, upper_bound: 100 },
-  ],
-  objectives: [
-    { name: "Objetivo 1", sense: "maximize", coefficients: [2, 3] },
-    { name: "Objetivo 2", sense: "minimize", coefficients: [1, 1] },
-  ],
-  constraints: [
-    { name: "Restricción 1", coefficients: [1, 1], sense: "<=", rhs: 50 },
-    { name: "Restricción 2", coefficients: [2, 1], sense: ">=", rhs: 20 },
-  ],
-  weights: [0.5, 0.5],
+  name: "",
+  description: "",
+  reference: "",
+  variables: [],
+  objectives: [],
+  constraints: [],
+  weights: [],
 };
 
 export const FALLBACK_CELDAS_MODEL: ModelDefinition = {

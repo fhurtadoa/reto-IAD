@@ -15,9 +15,11 @@ const {
   fmtNum,
   formatVarLatex,
   importModelFromFile,
+  modelToAlgebraicText,
   modelToLatex,
   parseAlgebraicModel,
 } = require("../components/cockpit/mathUtils.ts");
+const { BLANK_MODEL } = require("../components/cockpit/types.ts");
 const { buildNumericReport } = require("../components/cockpit/numericReport.ts");
 const {
   decisionPlot, objectivePlot2D, objectivePlot3D, radarPlot, validParetoPoints,
@@ -214,4 +216,13 @@ test("modelToLatex omite s.a. sin restricciones y no trunca dominios con \\dots"
   assert.doesNotMatch(latex, /\\text\{s\.a\.\}/);
   assert.doesNotMatch(latex, /\\dots/);
   assert.match(latex, /x_\{8\}/);
+});
+
+test("BLANK_MODEL inicia realmente vacío en editor algebraico y vista previa LaTeX", () => {
+  assert.equal(BLANK_MODEL.name, "");
+  assert.equal(BLANK_MODEL.variables.length, 0);
+  assert.equal(BLANK_MODEL.objectives.length, 0);
+  assert.equal(BLANK_MODEL.constraints.length, 0);
+  assert.equal(modelToAlgebraicText(BLANK_MODEL), "");
+  assert.equal(modelToLatex(BLANK_MODEL), "");
 });

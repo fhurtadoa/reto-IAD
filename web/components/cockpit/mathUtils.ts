@@ -142,6 +142,7 @@ function algebraicVariableTokens(model: ModelDefinition): string[] {
 }
 
 export function modelToAlgebraicText(model: ModelDefinition): string {
+  if (model.objectives.length === 0 && model.constraints.length === 0) return "";
   const varNames = algebraicVariableTokens(model);
   const lines: string[] = [];
 
@@ -461,6 +462,9 @@ export function parseAlgebraicModel(
  * Genera el código LaTeX completo del modelo para vista previa matemática.
  */
 export function modelToLatex(model: ModelDefinition): string {
+  if (model.variables.length === 0 && model.objectives.length === 0 && model.constraints.length === 0) {
+    return "";
+  }
   const varNames = model.variables.map((v) => v.name);
   const objLines = model.objectives.map((obj, idx) => {
     const sense = obj.sense === "maximize" ? "\\max" : "\\min";
