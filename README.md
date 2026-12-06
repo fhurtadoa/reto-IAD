@@ -14,6 +14,7 @@
 
 ## Despliegue, Documentación y Uso en Línea
 - **Aplicación web (Vercel):** https://opticompromise.vercel.app
+- **Video demostrativo (YouTube):** https://www.youtube.com/watch?v=oNYI_yRwU3Q
 - **Manual de Usuario (PDF):** disponible directamente desde el pie de página de la aplicación ([ver archivo](web/public/MANUAL_DE_USUARIO_Y_CASOS_DE_USO_OPTICOMPROMISE.pdf)).
 - **Plantilla oficial (.xlsx):** descargable desde *Formular → Obtener plantilla (.xlsx)* (incluye las hojas `Guia_Docente` y `Ejemplo_Papel`).
 - **Documentación técnica y de respaldo:**
