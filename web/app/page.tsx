@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { AlertTriangle, BookOpen, ChartNoAxesCombined, ChevronUp, FlaskConical, ListChecks, X } from "lucide-react";
+import { AlertTriangle, BookOpen, ChartNoAxesCombined, CheckCircle2, ChevronUp, FlaskConical, ListChecks, X } from "lucide-react";
 import TopBar from "../components/cockpit/TopBar";
 import SolverStatusPill from "../components/cockpit/SolverStatusPill";
 import ControlPanelLeft from "../components/cockpit/ControlPanelLeft";
@@ -20,6 +20,7 @@ import { changeWeight, createWeights, equalizeWeights, remapWeights, type Weight
 type Workspace = "model" | "method" | "results";
 type ExampleSummary = { id: string; label: string; badge: string };
 const WORKSPACE_STORAGE = "opticompromise.workspace";
+const SESSION_STORAGE = "opticompromise.session.v1";
 
 const workspaces = [
   ["model", "Formular", ListChecks, "Formular el ejercicio", ""],
@@ -97,10 +98,98 @@ export default function OptiCompromiseCockpitPage() {
   } | null>(null);
   const [lastValid, setLastValid] = useState<{ model: ModelDefinition; weights: WeightState } | null>(null);
   const [workspace, setWorkspace] = useState<Workspace>("model");
+  const sessionHydratedRef = useRef(false);
+
+  useEffect(() => {
+    try {
+      const raw = window.sessionStorage.getItem(SESSION_STORAGE);
+      if (raw) {
+        const parsed = JSON.parse(raw) as {
+          model?: ModelDefinition;
+          weightState?: WeightState;
+          algebraicDraft?: string | null;
+          workspace?: Workspace;
+          completedResult?: SolveResponse | null;
+          lastValid?: { model: ModelDefinition; weights: WeightState } | null;
+        };
+        const m = parsed?.model;
+        if (m && Array.isArray(m.variables) && Array.isArray(m.objectives) && Array.isArray(m.constraints)) {
+          const validWeights =
+            parsed.weightState &&
+            Array.isArray(parsed.weightState.values) &&
+            Array.isArray(parsed.weightState.fixed) &&
+            parsed.weightState.values.length === m.objectives.length &&
+            parsed.weightState.fixed.length === m.objectives.length
+              ? parsed.weightState
+              : createWeights(
+                  m.weights && m.weights.length === m.objectives.length
+                    ? m.weights
+                    : Array(m.objectives.length).fill(m.objectives.length > 0 ? 1 / m.objectives.length : 0),
+                );
+          setModel(m);
+          setWeightState(validWeights);
+          setModelKey(k => k + 1);
+          if (typeof parsed.algebraicDraft === "string") setAlgebraicDraft(parsed.algebraicDraft);
+          if (parsed.workspace === "model" || parsed.workspace === "method" || parsed.workspace === "results") {
+            setWorkspace(parsed.workspace);
+          }
+          if (parsed.lastValid?.model && parsed.lastValid?.weights) {
+            setLastValid(parsed.lastValid);
+          }
+          if (parsed.completedResult && hasFeasibleSolution(parsed.completedResult)) {
+            setCompleted({
+              model: m,
+              requestedWeights: validWeights.values,
+              result: parsed.completedResult,
+            });
+            setSolverStatus(parsed.completedResult.status === "partial" ? "partial" : "optimal");
+            setSolverMessage(parsed.completedResult.message || "Solución óptima calculada");
+          }
+        }
+      }
+    } catch {
+      /* Ignore corrupted session state and keep clean startup. */
+    } finally {
+      sessionHydratedRef.current = true;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!sessionHydratedRef.current) return;
+    try {
+      const isBlank =
+        algebraicDraft === null &&
+        completed === null &&
+        lastValid === null &&
+        workspace === "model" &&
+        JSON.stringify(model) === JSON.stringify(BLANK_MODEL);
+      if (isBlank) {
+        window.sessionStorage.removeItem(SESSION_STORAGE);
+        return;
+      }
+      window.sessionStorage.setItem(
+        SESSION_STORAGE,
+        JSON.stringify({
+          model,
+          weightState,
+          algebraicDraft,
+          workspace,
+          completedResult:
+            completed && completed.model === model && completed.requestedWeights === weightState.values
+              ? completed.result
+              : null,
+          lastValid,
+        }),
+      );
+    } catch {
+      /* Session persistence is best-effort. */
+    }
+  }, [model, weightState, algebraicDraft, workspace, completed, lastValid]);
 
   const navigationRevision = useRef(0);
   const navigate = useCallback((next: Workspace) => {
     navigationRevision.current++;
+    setSolveToast(null);
     setWorkspace(next);
     try { window.localStorage.setItem(WORKSPACE_STORAGE, next); } catch { /* Navigation remains available. */ }
   }, []);
@@ -171,7 +260,7 @@ export default function OptiCompromiseCockpitPage() {
   const executeSolve = useCallback(async (
     modelToSolve: ModelDefinition,
     preferences: WeightState,
-    onSuccess?: () => void,
+    onSuccess?: (data: SolveResponse) => void,
   ) => {
     cancelPending();
     const weightsToUse = preferences.values;
@@ -247,7 +336,7 @@ export default function OptiCompromiseCockpitPage() {
       }));
       setSolverStatus(data.status === "partial" ? "partial" : "optimal");
       setSolverMessage(data.message || "Solución óptima calculada");
-      onSuccess?.();
+      onSuccess?.(data);
     } catch (err: unknown) {
       if (controller.signal.aborted || (err instanceof Error && err.name === "AbortError")) return;
       setSolverStatus("error");
@@ -280,6 +369,7 @@ export default function OptiCompromiseCockpitPage() {
     setAlgebraicDraft(null);
     setAlgebraicErrors([]);
     setLoadError("");
+    setSolveToast(null);
     void executeSolve(definition, preferences);
   }, [executeSolve]);
 
@@ -300,6 +390,8 @@ export default function OptiCompromiseCockpitPage() {
     setAlgebraicDraft(null);
     setAlgebraicErrors([]);
     setLoadError("");
+    setSolveToast(null);
+    try { window.sessionStorage.removeItem(SESSION_STORAGE); } catch { /* Storage may be disabled. */ }
   }, [cancelPending]);
 
   const handleNewBlankModel = () => {
@@ -315,7 +407,7 @@ export default function OptiCompromiseCockpitPage() {
     setWeightError("");
   };
 
-  const applyModel = (updated: ModelDefinition, preferences: WeightState, destination?: Workspace) => {
+  const applyModel = (updated: ModelDefinition, preferences: WeightState, destination?: Workspace | "confirm") => {
     presetRequestRef.current++;
     setIsLoadingExercise(false);
     setLoadError("");
@@ -331,8 +423,17 @@ export default function OptiCompromiseCockpitPage() {
       setSolverMessage(clientErr);
     } else if (destination) {
       const revision = navigationRevision.current;
-      void executeSolve(updated, preferences, () => {
-        if (revision === navigationRevision.current) navigate(destination);
+      void executeSolve(updated, preferences, (data) => {
+        if (revision !== navigationRevision.current) return;
+        if (destination === "confirm") {
+          setSolveToast({
+            id: Date.now(),
+            status: data.status === "partial" ? "partial" : "optimal",
+            visible: false,
+          });
+        } else {
+          navigate(destination);
+        }
       });
     } else {
       scheduleSolve(updated, preferences, 250);
@@ -350,7 +451,7 @@ export default function OptiCompromiseCockpitPage() {
     return true;
   };
 
-  const applyAlgebraicDraft = (destination?: Workspace): boolean => {
+  const applyAlgebraicDraft = (destination?: Workspace | "confirm"): boolean => {
     if (algebraicDraft === null) return true;
     const parsed = parseAlgebraicModel(algebraicDraft, model);
     if (!parsed.ok || !parsed.detectedVariables || !parsed.objectives || !parsed.constraints) {
@@ -388,8 +489,9 @@ export default function OptiCompromiseCockpitPage() {
   };
 
   const handleManualSolve = () => {
-    if (hasAlgebraicDraft) applyAlgebraicDraft("results");
-    else applyModel(model, weightState, "results");
+    setSolveToast(null);
+    if (hasAlgebraicDraft) applyAlgebraicDraft("confirm");
+    else applyModel(model, weightState, "confirm");
   };
 
   const restoreLastValid = () => {
@@ -500,15 +602,47 @@ export default function OptiCompromiseCockpitPage() {
   };
 
   const [importErrorModal, setImportErrorModal] = useState<{ fileName: string; detail: string } | null>(null);
+  const [solveToast, setSolveToast] = useState<{
+    id: number;
+    status: "optimal" | "partial";
+    visible: boolean;
+  } | null>(null);
 
   useEffect(() => {
-    if (!importErrorModal) return;
+    if (!importErrorModal && !solveToast) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setImportErrorModal(null);
+      if (event.key === "Escape") {
+        setImportErrorModal(null);
+        setSolveToast(prev => (prev ? { ...prev, visible: false } : null));
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [importErrorModal]);
+  }, [importErrorModal, solveToast]);
+
+  const toastId = solveToast?.id ?? null;
+  useEffect(() => {
+    if (toastId === null) return;
+    let raf2 = 0;
+    let closeTimer: ReturnType<typeof setTimeout> | null = null;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        setSolveToast(prev => (prev && prev.id === toastId ? { ...prev, visible: true } : prev));
+      });
+    });
+    const fadeTimer = setTimeout(() => {
+      setSolveToast(prev => (prev && prev.id === toastId ? { ...prev, visible: false } : prev));
+      closeTimer = setTimeout(() => {
+        setSolveToast(prev => (prev && prev.id === toastId ? null : prev));
+      }, 300);
+    }, 3000);
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+      clearTimeout(fadeTimer);
+      if (closeTimer) clearTimeout(closeTimer);
+    };
+  }, [toastId]);
 
   const handleImportExercise = async (file: File) => {
     if (hasAlgebraicDraft) return;
@@ -716,6 +850,60 @@ export default function OptiCompromiseCockpitPage() {
           <span className="footer-authors">Fabián Andrés Hurtado Arango · Oscar David Arango García · IAD UNAL</span>
         </footer>
       </div>
+
+      {solveToast && (
+        <div
+          key={solveToast.id}
+          role="status"
+          aria-live="polite"
+          className={`fixed bottom-6 left-1/2 z-50 -translate-x-1/2 w-[min(30rem,calc(100vw-2rem))] rounded-xl border-2 border-[#E11D48] bg-white dark:bg-slate-900 px-4 py-3 text-slate-900 dark:text-slate-100 shadow-xl shadow-slate-950/15 dark:shadow-black/45 transition-all duration-300 ease-out ${
+            solveToast.visible ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0 pointer-events-none"
+          }`}
+        >
+          <div className="flex items-start gap-3">
+            <div
+              className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                solveToast.status === "partial"
+                  ? "bg-amber-100 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300"
+                  : "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300"
+              }`}
+            >
+              {solveToast.status === "partial" ? (
+                <AlertTriangle size={17} aria-hidden="true" />
+              ) : (
+                <CheckCircle2 size={17} aria-hidden="true" />
+              )}
+            </div>
+            <div className="min-w-0 flex-1 text-left">
+              <div className="flex items-center gap-2">
+                <p className="text-sm font-bold leading-snug text-slate-900 dark:text-white">
+                  Modelo resuelto
+                </p>
+                <span
+                  className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+                    solveToast.status === "partial"
+                      ? "border-amber-300 bg-amber-100 text-amber-800 dark:border-amber-800 dark:bg-amber-950/70 dark:text-amber-300"
+                      : "border-emerald-300 bg-emerald-100 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300"
+                  }`}
+                >
+                  {solveToast.status === "partial" ? "Parcial" : "Óptimo"}
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                Puedes ir a <strong className="font-semibold text-slate-900 dark:text-white">Explorar resultados</strong> para ver la frontera de Pareto y las gráficas.
+              </p>
+            </div>
+            <button
+              type="button"
+              aria-label="Cerrar aviso"
+              className="rounded-md p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition-colors"
+              onClick={() => setSolveToast(null)}
+            >
+              <X size={15} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {importErrorModal && (
         <div
