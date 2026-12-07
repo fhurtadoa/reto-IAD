@@ -27,7 +27,15 @@ const metrics = [
   { key: "L_inf", name: "L∞ · Minimax", formula: String.raw`D_\infty=\max_i(w_iD_i)`, note: "Reduce la mayor brecha ponderada." },
 ] as const;
 
-export default function MethodGuide({ model, result }: { model: ModelDefinition; result: SolveResponse }) {
+export default function MethodGuide({
+  model,
+  result,
+  onGoToResults,
+}: {
+  model: ModelDefinition;
+  result: SolveResponse;
+  onGoToResults?: () => void;
+}) {
   const { payoff, solutions, weights } = result;
   const { headers, matrix, ideal_point: ideal, anti_ideal_point: nadir } = payoff;
   const ranges = headers.map((_, i) => payoff.normalization_ranges?.[i] ?? (Math.abs(ideal[i] - nadir[i]) || 1));
@@ -49,10 +57,19 @@ export default function MethodGuide({ model, result }: { model: ModelDefinition;
 
   return (
     <article className="method-guide" aria-labelledby="workspace-section-title">
-      <header className="method-header">
+      <header className="method-header flex flex-wrap items-center justify-between gap-2">
         <nav className="method-index" aria-label="En esta explicación">
           {steps.map(([id, title], i) => <a href={`#metodo-${id}`} key={id}><span>{i + 1}</span>{title}</a>)}
         </nav>
+        {onGoToResults && (
+          <button
+            type="button"
+            onClick={onGoToResults}
+            className="text-xs font-semibold text-rose-700 hover:text-rose-900 dark:text-rose-300 dark:hover:text-rose-100 underline underline-offset-2"
+          >
+            Ir a Explorar resultados →
+          </button>
+        )}
       </header>
 
       <section className="method-step" id="metodo-referencias" aria-labelledby="method-references">

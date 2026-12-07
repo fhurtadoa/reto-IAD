@@ -84,10 +84,22 @@ export default function ResultDownloads({ model, result, axes2d, axes3d, disable
     <div className="report-actions min-w-0" role="group" aria-label="Salidas del informe">
       <div className="flex flex-wrap items-start gap-1.5 sm:gap-2">
         <CopyForReport model={model} result={result} disabled={disabled} />
-        <button type="button" disabled={disabled || format !== null} className="workspace-button" onClick={() => void download("excel")}>
+        <button
+          type="button"
+          disabled={disabled || format !== null}
+          title="Descargar libro Excel con resultados, gráficas y la hoja Modelo re-importable"
+          className="workspace-button"
+          onClick={() => void download("excel")}
+        >
           <FileSpreadsheet size={15} aria-hidden="true" /> Excel (.xlsx)
         </button>
-        <button type="button" disabled={disabled || format !== null} className="workspace-button" onClick={() => void download("pdf")}>
+        <button
+          type="button"
+          disabled={disabled || format !== null}
+          title="Descargar informe completo en PDF con formulación, tablas y gráficas"
+          className="workspace-button"
+          onClick={() => void download("pdf")}
+        >
           <FileText size={15} aria-hidden="true" /> PDF
         </button>
       </div>

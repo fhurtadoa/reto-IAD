@@ -73,6 +73,9 @@ interface VisualCanvasRightProps {
   theme: ThemeMode;
   onApplyParetoWeights?: (weights: number[]) => void;
   onGoToFormular?: () => void;
+  onGoToMethod?: () => void;
+  onGoToResults?: () => void;
+  onOpenExamples?: () => void;
 }
 
 type ChartTab = "objectives2d" | "objectives3d" | "radar" | "decision2d" | "sensitivity";
@@ -90,6 +93,9 @@ export default function VisualCanvasRight({
   theme,
   onApplyParetoWeights,
   onGoToFormular,
+  onGoToMethod,
+  onGoToResults,
+  onOpenExamples,
 }: VisualCanvasRightProps) {
   const [chartTab, setChartTab] = useState<ChartTab>("objectives2d");
   const [pngError, setPngError] = useState<string>("");
@@ -231,9 +237,9 @@ export default function VisualCanvasRight({
   }, [model, modelKey, solveResult, safeAxisX, safeAxisY, isDark, showPareto, showFeasibleObj, showIsodistance, compactPlot]);
   const chart3D = useMemo(() => {
     if (!solveResult || nObjs < 3) return null;
-    const { data3D, layout3D } = objectivePlot3D(solveResult, [safe3DX, safe3DY, safe3DZ], isDark, showPareto);
-    return { data: data3D, layout: { ...layout3D, uirevision: `3d-${modelKey}-${safe3DX}-${safe3DY}-${safe3DZ}` } };
-  }, [solveResult, modelKey, nObjs, safe3DX, safe3DY, safe3DZ, isDark, showPareto]);
+    const { data3D, layout3D } = objectivePlot3D(solveResult, [safe3DX, safe3DY, safe3DZ], isDark, showPareto, compactPlot);
+    return { data: data3D, layout: { ...layout3D, uirevision: `3d-${modelKey}-${safe3DX}-${safe3DY}-${safe3DZ}-${compactPlot}` } };
+  }, [solveResult, modelKey, nObjs, safe3DX, safe3DY, safe3DZ, isDark, showPareto, compactPlot]);
   const radar = useMemo(() => {
     if (!solveResult || nObjs < 3) return null;
     const { dataRadar, layoutRadar } = radarPlot(solveResult, isDark);
@@ -307,15 +313,26 @@ export default function VisualCanvasRight({
           <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
             Formula un modelo desde cero en <strong>Formular</strong> (Modo Tabla o Modo Algebraico), carga un archivo oficial <span className="font-mono">.xlsx</span> con <strong>Cargar ejercicio</strong> o abre uno de los 6 casos precargados desde <strong>Ejemplos</strong> en la barra inferior.
           </p>
-          {onGoToFormular && (
-            <button
-              type="button"
-              onClick={onGoToFormular}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-bold bg-[#E11D48] hover:bg-[#BE123C] text-white transition-colors"
-            >
-              Ir a Formular
-            </button>
-          )}
+          <div className="flex flex-wrap gap-2">
+            {onGoToFormular && (
+              <button
+                type="button"
+                onClick={onGoToFormular}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-bold bg-[#E11D48] hover:bg-[#BE123C] text-white transition-colors"
+              >
+                Ir a Formular
+              </button>
+            )}
+            {onOpenExamples && (
+              <button
+                type="button"
+                onClick={onOpenExamples}
+                className="workspace-button text-xs"
+              >
+                Abrir un ejemplo
+              </button>
+            )}
+          </div>
         </div>
       </main>
     );
@@ -364,11 +381,21 @@ export default function VisualCanvasRight({
         <div className="chart-intro px-4 py-3">
           <div className="flex flex-wrap justify-between items-start gap-3">
             <SectionHeading level="h3" id="grafico-titulo" title={chartGuide[effectiveTab][0]} cue={chartGuide[effectiveTab][1]} />
+            {onGoToMethod && (
+              <button
+                type="button"
+                onClick={onGoToMethod}
+                className="text-xs font-semibold text-rose-700 hover:text-rose-900 dark:text-rose-300 dark:hover:text-rose-100 underline underline-offset-2 shrink-0"
+              >
+                ← Ver cómo se calculó (Matriz de Pagos)
+              </button>
+            )}
           </div>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900">
           {/* Pestañas de vista gráfica */}
-          <div className="chart-tabs flex flex-wrap items-center gap-1">
+          <div className="w-full space-y-1.5">
+            <div className="chart-tabs flex flex-wrap items-center gap-1">
             <button
               type="button"
               onClick={() => setChartTab("objectives2d")}
@@ -421,6 +448,10 @@ export default function VisualCanvasRight({
                 <span>Región Factible (2D)</span>
               </button>
             )}
+            </div>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              Objetivos 2D siempre disponible · Sensibilidad con 2 objetivos · Región Factible (2D) con 2 variables · Espacio 3D y Radar (% Logro) con ≥ 3 objetivos.
+            </p>
           </div>
 
           {/* Controles del gráfico */}
@@ -515,7 +546,10 @@ export default function VisualCanvasRight({
             )}
 
             {effectiveTab === "objectives3d" && nObjs > 3 && (
-              <div className="grid min-w-0 w-full gap-1 sm:flex sm:flex-wrap">
+              <div className="grid min-w-0 w-full gap-1 sm:flex sm:flex-wrap sm:items-center">
+                <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mr-1">
+                  Comparar 3 objetivos:
+                </span>
                 <select
                   id="axis-3dx-select"
                   name="axis-3dx"
@@ -605,12 +639,12 @@ export default function VisualCanvasRight({
           )}
           {effectiveTab === "objectives3d" && chart3D && (
             <Plot
-              key="objectives3d"
+              key={`objectives3d-${compactPlot ? "sm" : "lg"}`}
               data={chart3D.data}
               layout={chart3D.layout}
               config={plotConfig}
               useResizeHandler
-              style={{ width: "100%", height: "clamp(340px, 46vw, 470px)" }}
+              style={{ width: "100%", height: compactPlot ? "460px" : "clamp(340px, 46vw, 470px)" }}
             />
           )}
           {effectiveTab === "radar" && radar && (
@@ -954,7 +988,13 @@ export default function VisualCanvasRight({
       </section>
 
       </div>
-      {workspace === "method" && <MethodGuide model={model} result={solveResult} />}
+      {workspace === "method" && (
+        <MethodGuide
+          model={model}
+          result={solveResult}
+          onGoToResults={onGoToResults}
+        />
+      )}
     </main>
   );
 }

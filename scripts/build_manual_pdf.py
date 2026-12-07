@@ -390,7 +390,7 @@ def build_pdf(output_path: str):
 
     story.append(Paragraph("2.1 Opción A — Abrir un caso de ejemplo precargado", h2_style))
     story.append(Paragraph(
-        "Haz clic en <b>Ejemplos</b> en el pie de página (zona <b>7</b> del mapa) y elige cualquiera de los 6 casos listos (<i>Celdas Fotovoltaicas</i>, <i>Transporte</i>, <i>Triobjetivo 3D</i>, <i>Producción Mixta MIP</i>, <i>Flota de Vehículos</i> o <i>Producción de Papel</i>). El modelo se carga y se resuelve de inmediato.",
+        "Haz clic en <b>Ejemplos</b> en el pie de página (zona <b>7</b> del mapa) y elige cualquiera de los 6 casos listos (<i>Celdas Fotovoltaicas</i>, <i>Transporte</i>, <i>Triobjetivo 3D</i>, <i>Producción Mixta MIP</i>, <i>Flota de Vehículos</i> o <i>Producción de Papel</i>). El modelo se carga en <b>Formular</b> listo para revisarlo y pulsar <b>Resolver</b>.",
         body_style,
     ))
 

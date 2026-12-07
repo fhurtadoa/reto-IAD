@@ -7,9 +7,10 @@ import { ThemeMode } from "./types";
 interface TopBarProps {
   theme: ThemeMode;
   onToggleTheme: () => void;
+  onJumpToFooter?: () => void;
 }
 
-export default function TopBar({ theme, onToggleTheme }: TopBarProps) {
+export default function TopBar({ theme, onToggleTheme, onJumpToFooter }: TopBarProps) {
   return (
     <header className="top-bar">
       <div className="top-bar-inner">
@@ -24,14 +25,26 @@ export default function TopBar({ theme, onToggleTheme }: TopBarProps) {
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={onToggleTheme}
-          aria-label={theme === "dark" ? "Cambiar a tema claro" : "Cambiar a tema oscuro"}
-          className="workspace-button top-bar-theme"
-        >
-          {theme === "dark" ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          {onJumpToFooter && (
+            <button
+              type="button"
+              onClick={onJumpToFooter}
+              className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white transition-colors"
+            >
+              <span className="sm:hidden">Ejemplos y manual ↓</span>
+              <span className="hidden sm:inline">Ver ejemplos precargados y manual de usuario ↓</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={theme === "dark" ? "Cambiar a tema claro" : "Cambiar a tema oscuro"}
+            className="workspace-button top-bar-theme"
+          >
+            {theme === "dark" ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}
+          </button>
+        </div>
       </div>
     </header>
   );

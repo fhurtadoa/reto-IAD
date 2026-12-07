@@ -201,6 +201,7 @@ interface ControlPanelLeftProps {
   onManualSolve: () => void;
   isCalculating: boolean;
   isLoadingExercise: boolean;
+  editorFocusRequest?: { tab: "table" | "algebraic"; nonce: number } | null;
 }
 
 export default function ControlPanelLeft({
@@ -225,6 +226,7 @@ export default function ControlPanelLeft({
   onManualSolve,
   isCalculating,
   isLoadingExercise,
+  editorFocusRequest,
 }: ControlPanelLeftProps) {
   const [editorTab, setEditorTab] = useState<"table" | "algebraic">("table");
   const [openSections, setOpenSections] = useState<{ vars: boolean; objs: boolean; cons: boolean }>({
@@ -235,9 +237,42 @@ export default function ControlPanelLeft({
   const algebraicText = useMemo(() => modelToAlgebraicText(model), [model]);
   const algebraicDirty = algebraicDraft !== null;
   const algebraicErrorRef = useRef<HTMLDivElement>(null);
+  const algebraicTextareaRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     if (algebraicErrors.length > 0) algebraicErrorRef.current?.focus();
   }, [algebraicErrors]);
+
+  useEffect(() => {
+    if (!editorFocusRequest) return;
+    setEditorTab(editorFocusRequest.tab);
+    if (editorFocusRequest.tab === "table") {
+      setOpenSections(prev => ({ ...prev, vars: true }));
+    }
+    const timer = setTimeout(() => {
+      if (editorFocusRequest.tab === "algebraic") {
+        const ta = algebraicTextareaRef.current ?? (document.getElementById("algebraic-model-textarea") as HTMLTextAreaElement | null);
+        if (ta) {
+          ta.scrollIntoView({ behavior: "smooth", block: "center" });
+          ta.focus({ preventScroll: true });
+        }
+      } else {
+        document.getElementById("editor-variables-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }, 60);
+    return () => clearTimeout(timer);
+  }, [editorFocusRequest]);
+
+  const jumpToAlgebraicLine = (lineNumber: number) => {
+    const ta = algebraicTextareaRef.current;
+    if (!ta) return;
+    const lines = ta.value.split("\n");
+    const targetIdx = Math.max(0, Math.min(lines.length - 1, lineNumber - 1));
+    const startOffset = lines.slice(0, targetIdx).reduce((sum, l) => sum + l.length + 1, 0);
+    const endOffset = startOffset + lines[targetIdx].length;
+    ta.focus();
+    ta.setSelectionRange(startOffset, endOffset);
+    ta.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
 
   const latexPreview = useMemo(() => modelToLatex(model), [model]);
   const dupPrefixes = useMemo(
@@ -410,7 +445,7 @@ export default function ControlPanelLeft({
   return (
     <aside className="workspace-controls min-w-0">
       <fieldset className="model-form min-w-0 space-y-4" disabled={isLoadingExercise}>
-      <section aria-label="Carga de ejercicios" className="workspace-actions">
+      <section id="workspace-actions-bar" aria-label="Carga de ejercicios" className="workspace-actions">
         <a href="/plantilla-ejercicio-iad.xlsx" download className="workspace-button">Obtener plantilla (.xlsx)</a>
         <input
           ref={fileInputRef}
@@ -425,7 +460,7 @@ export default function ControlPanelLeft({
             event.target.value = "";
           }}
         />
-        <button type="button" className="workspace-button" disabled={algebraicDirty}
+        <button id="load-exercise-btn" type="button" className="workspace-button" disabled={algebraicDirty}
           title={algebraicDirty ? "Aplica o descarta el borrador primero" : undefined}
           onClick={() => fileInputRef.current?.click()}>
           <Upload size={15} aria-hidden="true" /> Cargar ejercicio
@@ -542,6 +577,11 @@ export default function ControlPanelLeft({
         </div>
 
         <div className="p-3.5 space-y-4">
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            {editorTab === "table"
+              ? "Modo Tabla: edita coeficientes, tipos (Continua / Entera / Binaria) y cotas."
+              : "Modo Algebraico: escribe objetivos y restricciones como ecuaciones lineales."}
+          </p>
           {editorTab === "table" ? (
             <>
               {algebraicDirty && (
@@ -558,7 +598,7 @@ export default function ControlPanelLeft({
                 </div>
               )}
               {/* 1. Variables de Decisión (Acordeón sin scroll anidado) */}
-              <div className="space-y-2">
+              <div id="editor-variables-section" className="space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
                     <button
@@ -903,8 +943,19 @@ export default function ControlPanelLeft({
                     </button>
                   )}
                 </div>
-                <p className="section-cue">Edita las ecuaciones lineales. Los tipos y las cotas se editan en Modo Tabla.</p>
+                <p className="section-cue">
+                  Edita las ecuaciones lineales. Los tipos y las cotas se editan en{" "}
+                  <button
+                    type="button"
+                    onClick={handleSwitchToTable}
+                    className="font-semibold text-rose-700 hover:underline dark:text-rose-300"
+                  >
+                    Modo Tabla
+                  </button>
+                  .
+                </p>
                 <textarea
+                  ref={algebraicTextareaRef}
                   id="algebraic-model-textarea"
                   name="algebraic-model"
                   rows={8}
@@ -931,10 +982,24 @@ export default function ControlPanelLeft({
                     <AlertCircle className="w-3.5 h-3.5" />
                     <span>Revisa el borrador algebraico</span>
                   </div>
-                  <ul className="list-disc pl-4 space-y-0.5 text-[11px]">
-                    {algebraicErrors.map((err, i) => (
-                      <li key={i}>{err}</li>
-                    ))}
+                  <ul className="list-disc pl-4 space-y-1 text-[11px]">
+                    {algebraicErrors.map((err, i) => {
+                      const lineMatch = err.match(/L[ií]nea\s+(\d+)/i);
+                      return (
+                        <li key={i} className="space-x-1.5">
+                          <span>{err}</span>
+                          {lineMatch && (
+                            <button
+                              type="button"
+                              onClick={() => jumpToAlgebraicLine(parseInt(lineMatch[1], 10))}
+                              className="font-semibold underline underline-offset-2 text-rose-900 hover:text-rose-700 dark:text-rose-100 dark:hover:text-rose-300"
+                            >
+                              Ir a la línea {lineMatch[1]}
+                            </button>
+                          )}
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               )}
@@ -961,7 +1026,9 @@ export default function ControlPanelLeft({
           <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
             <div className="rounded-sm border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 p-3 space-y-1.5">
               <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                Vista Previa Matemática (LaTeX / KaTeX)
+                {algebraicDirty
+                  ? "Vista Previa Matemática (último modelo aplicado)"
+                  : "Vista Previa Matemática (LaTeX / KaTeX)"}
               </div>
               <p className="section-cue">
                 {algebraicDirty ? "Esta vista muestra el modelo aplicado. El borrador está en el editor."
@@ -1015,19 +1082,39 @@ export default function ControlPanelLeft({
           {model.objectives.map((obj, idx) => {
             const value = weights[idx];
             const locked = fixed[idx];
-            const disabled = isLoadingExercise || locked || freeCount < 2 || remainingWeight <= 0;
+            const autoCompleted = !locked && (freeCount < 2 || remainingWeight <= 0);
+            const disabled = isLoadingExercise || locked || autoCompleted;
             return (
               <div key={idx} className="space-y-1">
-                <label htmlFor={`weight-input-${idx}`} className="block break-words text-xs font-medium text-slate-700 dark:text-slate-200">
-                  <span className="font-mono font-bold text-rose-700 dark:text-rose-300 mr-1">w{idx + 1}</span>{obj.name}
-                </label>
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <label htmlFor={`weight-input-${idx}`} className="block break-words text-xs font-medium text-slate-700 dark:text-slate-200">
+                    <span className="font-mono font-bold text-rose-700 dark:text-rose-300 mr-1">w{idx + 1}</span>{obj.name}
+                  </label>
+                  {locked && (
+                    <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
+                      Fijado
+                    </span>
+                  )}
+                  {autoCompleted && (
+                    <span className="rounded-full border border-slate-300 bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                      Automático · completa 100 %
+                    </span>
+                  )}
+                </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <WeightInput index={idx} label={obj.name} value={value} disabled={disabled} onCommit={onWeightChange} />
                   <button
                     type="button"
                     aria-label={`Fijar peso de ${obj.name}`}
                     aria-pressed={locked}
-                    disabled={isLoadingExercise}
+                    disabled={isLoadingExercise || autoCompleted}
+                    title={
+                      autoCompleted
+                        ? "Este peso completa la suma al 100 %. Desbloquea 📌 en otro objetivo para editarlo."
+                        : locked
+                        ? "Quitar pin para volver a ajustar"
+                        : "Fijar este peso mientras ajustas los demás"
+                    }
                     className="workspace-button weight-pin"
                     onClick={() => onToggleWeight(idx)}
                   >

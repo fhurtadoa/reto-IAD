@@ -357,7 +357,7 @@ export function objectivePlot2D(model: ModelDefinition, solveResult: SolveRespon
   };
 }
 
-export function objectivePlot3D(solveResult: SolveResponse, axes: [number, number, number], isDark: boolean, showPareto: boolean) {
+export function objectivePlot3D(solveResult: SolveResponse, axes: [number, number, number], isDark: boolean, showPareto: boolean, compact = false) {
   const { paperBg, plotBg, gridColor, textColor, l2Color } = palette(isDark);
   const headers = solveResult.payoff.headers.map(escapeMarkup);
   const [safe3DX, safe3DY, safe3DZ] = axes;
@@ -434,22 +434,38 @@ export function objectivePlot3D(solveResult: SolveResponse, axes: [number, numbe
     });
   });
 
+  const wrap3DLabel = (text: string) => {
+    if (text.length <= 18) return text;
+    const mid = Math.floor(text.length / 2);
+    const space = text.indexOf(" ", mid - 4);
+    const splitAt = space > 4 && space < text.length - 3 ? space : text.lastIndexOf(" ", mid + 4);
+    return splitAt > 4 ? `${text.slice(0, splitAt)}<br>${text.slice(splitAt + 1)}` : text;
+  };
+
+  const axisFontSize = compact ? 9 : 10;
+
   return {
     data3D: traces,
     layout3D: {
       autosize: true,
       paper_bgcolor: paperBg,
-      font: { color: textColor, size: 11 },
+      font: { color: textColor, size: axisFontSize },
       scene: {
         bgcolor: plotBg,
-        xaxis: { ...constantAxis(payoff, safe3DX), title: { text: headers[safe3DX] }, gridcolor: gridColor },
-        yaxis: { ...constantAxis(payoff, safe3DY), title: { text: headers[safe3DY] }, gridcolor: gridColor },
-        zaxis: { ...constantAxis(payoff, safe3DZ), title: { text: headers[safe3DZ] }, gridcolor: gridColor },
-        camera: { eye: { x: 1.85, y: 1.85, z: 1.45 } },
-        domain: { y: [0.08, 1] as [number, number] },
+        xaxis: { ...constantAxis(payoff, safe3DX), title: { text: wrap3DLabel(headers[safe3DX]), font: { size: axisFontSize } }, ...(compact ? { tickfont: { size: 9 } } : {}), gridcolor: gridColor },
+        yaxis: { ...constantAxis(payoff, safe3DY), title: { text: wrap3DLabel(headers[safe3DY]), font: { size: axisFontSize } }, ...(compact ? { tickfont: { size: 9 } } : {}), gridcolor: gridColor },
+        zaxis: { ...constantAxis(payoff, safe3DZ), title: { text: wrap3DLabel(headers[safe3DZ]), font: { size: axisFontSize } }, ...(compact ? { tickfont: { size: 9 } } : {}), gridcolor: gridColor },
+        camera: compact
+          ? { eye: { x: 2.55, y: 2.05, z: 1.55 }, center: { x: 0, y: 0, z: -0.06 } }
+          : { eye: { x: 2.05, y: 1.55, z: 1.35 } },
+        domain: compact
+          ? { x: [0, 1] as [number, number], y: [0.02, 0.98] as [number, number] }
+          : { x: [0.05, 0.95] as [number, number], y: [0.10, 0.96] as [number, number] },
       },
-      legend: { orientation: "h", y: -0.05, font: { size: 10 } },
-      margin: { l: 0, r: 0, t: 10, b: 10 },
+      legend: compact
+        ? { orientation: "h", x: 0, y: -0.02, font: { size: 9 } }
+        : { orientation: "h", y: -0.05, font: { size: 10 } },
+      margin: compact ? { l: 4, r: 4, t: 18, b: 6 } : { l: 10, r: 10, t: 16, b: 14 },
     },
   };
 }

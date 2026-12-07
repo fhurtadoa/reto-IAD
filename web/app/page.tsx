@@ -87,6 +87,7 @@ export default function OptiCompromiseCockpitPage() {
   const [examplesError, setExamplesError] = useState("");
   const examplesMenuRef = useRef<HTMLDivElement>(null);
   const [modelKey, setModelKey] = useState<number>(0);
+  const [editorFocusRequest, setEditorFocusRequest] = useState<{ tab: "table" | "algebraic"; nonce: number } | null>(null);
   const [model, setModel] = useState<ModelDefinition>(BLANK_MODEL);
   const [weightState, setWeightState] = useState(() => createWeights(BLANK_MODEL.weights ?? []));
   const [weightError, setWeightError] = useState("");
@@ -360,18 +361,22 @@ export default function OptiCompromiseCockpitPage() {
   );
 
   const openExercise = useCallback((definition: ModelDefinition, preferences: WeightState) => {
+    cancelPending();
     setModel(definition);
     setWeightState(preferences);
     setModelKey(key => key + 1);
     setCompleted(null);
     setLastValid(null);
+    setValidationError(null);
+    setModelFailed(false);
+    setSolverStatus("idle");
+    setSolverMessage("");
     setWeightError("");
     setAlgebraicDraft(null);
     setAlgebraicErrors([]);
     setLoadError("");
     setSolveToast(null);
-    void executeSolve(definition, preferences);
-  }, [executeSolve]);
+  }, [cancelPending]);
 
   const resetToBlank = useCallback(() => {
     cancelPending();
@@ -592,7 +597,7 @@ export default function OptiCompromiseCockpitPage() {
       if (issue) throw new Error(issue);
       if (request !== presetRequestRef.current) return;
       openExercise(loaded, createWeights(nextW));
-      if (revision === navigationRevision.current && workspace === "method") navigate("results");
+      if (revision === navigationRevision.current) navigate("model");
     } catch (err: unknown) {
       if (request !== presetRequestRef.current) return;
       setLoadError(`No se pudo cargar el ejemplo. ${err instanceof Error ? err.message : "Vuelve a intentarlo."}`);
@@ -669,6 +674,13 @@ export default function OptiCompromiseCockpitPage() {
     }
   };
 
+  const jumpToFooter = (openExamplesMenu = false) => {
+    document.getElementById("workspace-footer")?.scrollIntoView({ behavior: "smooth", block: "end" });
+    if (openExamplesMenu && !examplesOpen) {
+      void handleToggleExamples();
+    }
+  };
+
   const section = workspaces.find(([id]) => id === workspace);
 
   const showWelcome =
@@ -685,6 +697,7 @@ export default function OptiCompromiseCockpitPage() {
     <div className="min-h-screen flex flex-col bg-[#F3F4F8] dark:bg-[#111524] text-slate-900 dark:text-slate-100">
       <TopBar
         theme={theme}
+        onJumpToFooter={() => jumpToFooter(false)}
         onToggleTheme={() => setTheme((t) => {
           const next = t === "dark" ? "light" : "dark";
           try { window.localStorage.setItem("opticompromise.theme", next); } catch { /* Storage may be disabled. */ }
@@ -752,13 +765,48 @@ export default function OptiCompromiseCockpitPage() {
               </p>
               <ul className="list-disc pl-5 text-xs leading-relaxed text-slate-700 dark:text-slate-200 space-y-1">
                 <li>
-                  <strong>Formular desde cero:</strong> agrega variables, funciones objetivo y restricciones en <strong>Modo Tabla</strong> (<span className="font-mono">+ Añadir</span>) o cambia a <strong>Modo Algebraico</strong> para escribir las ecuaciones directamente.
+                  <strong>Formular desde cero:</strong> agrega variables, funciones objetivo y restricciones en{" "}
+                  <button
+                    type="button"
+                    onClick={() => setEditorFocusRequest({ tab: "table", nonce: Date.now() })}
+                    className="font-bold text-rose-700 hover:underline dark:text-rose-300"
+                  >
+                    Modo Tabla
+                  </button>{" "}
+                  (<span className="font-mono">+ Añadir</span>) o cambia a{" "}
+                  <button
+                    type="button"
+                    onClick={() => setEditorFocusRequest({ tab: "algebraic", nonce: Date.now() })}
+                    className="font-bold text-rose-700 hover:underline dark:text-rose-300"
+                  >
+                    Modo Algebraico
+                  </button>{" "}
+                  para escribir las ecuaciones directamente.
                 </li>
                 <li>
-                  <strong>Subir un ejercicio otorgado:</strong> pulsa <strong>Cargar ejercicio</strong> debajo para importar un libro oficial <span className="font-mono">.xlsx</span> (o descarga la plantilla base con <strong>Obtener plantilla (.xlsx)</strong>).
+                  <strong>Subir un ejercicio otorgado:</strong> pulsa{" "}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      document.getElementById("workspace-actions-bar")?.scrollIntoView({ behavior: "smooth", block: "center" });
+                      document.getElementById("load-exercise-btn")?.focus();
+                    }}
+                    className="font-bold text-rose-700 hover:underline dark:text-rose-300"
+                  >
+                    Cargar ejercicio
+                  </button>{" "}
+                  debajo para importar un libro oficial <span className="font-mono">.xlsx</span> (o descarga la plantilla base con <strong>Obtener plantilla (.xlsx)</strong>).
                 </li>
                 <li>
-                  <strong>Abrir un caso precargado:</strong> haz clic en <strong>Ejemplos</strong> en la barra inferior (pie de página) para explorar cualquiera de los 6 modelos del curso.
+                  <strong>Abrir un caso precargado:</strong> haz clic en{" "}
+                  <button
+                    type="button"
+                    onClick={() => jumpToFooter(true)}
+                    className="font-bold text-rose-700 hover:underline dark:text-rose-300"
+                  >
+                    Ejemplos
+                  </button>{" "}
+                  en la barra inferior (pie de página) para explorar cualquiera de los 6 modelos del curso.
                 </li>
               </ul>
             </section>
@@ -789,6 +837,7 @@ export default function OptiCompromiseCockpitPage() {
               onModelChange={handleModelChange}
               onManualSolve={handleManualSolve}
               isCalculating={solverStatus === "calculating"}
+              editorFocusRequest={editorFocusRequest}
             />
 
             <VisualCanvasRight
@@ -804,11 +853,14 @@ export default function OptiCompromiseCockpitPage() {
               theme={theme}
               onApplyParetoWeights={handleApplyWeightsVector}
               onGoToFormular={() => navigate("model")}
+              onGoToMethod={() => navigate("method")}
+              onGoToResults={() => navigate("results")}
+              onOpenExamples={() => jumpToFooter(true)}
             />
           </div>
         </>}
 
-        <footer className="workspace-footer" aria-label="Ayuda y ejemplos">
+        <footer id="workspace-footer" className="workspace-footer" aria-label="Ayuda y ejemplos">
           <a className="section-cue-link" href="/MANUAL_DE_USUARIO_Y_CASOS_DE_USO_OPTICOMPROMISE.pdf" target="_blank" rel="noopener noreferrer">Manual de usuario</a>
           <div ref={examplesMenuRef} className="footer-examples">
             <button
